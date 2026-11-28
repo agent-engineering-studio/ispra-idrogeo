@@ -26,6 +26,10 @@ code that must not import this package's classes.
 
 ::: ispra_idrogeo.dated
 
+## What set a landslide off
+
+::: ispra_idrogeo.triggers
+
 ## How far to trust the data
 
 ::: ispra_idrogeo.reliability

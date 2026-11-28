@@ -933,6 +933,44 @@ What the data holds (22 November 2026):
   known to 1 km, half have none (a landslide IFFI does not hold), a sixth
   have one, a third have several.
 
+### What set a landslide off: rain, or something else
+
+A rainfall threshold should be checked on landslides that rain set off. IFFI
+says it for some: each record lists its causes and marks the triggering
+ones. `triggers` reads them for every dated record in one request:
+
+```python
+from ispra_idrogeo import IdroGEO
+from ispra_idrogeo.dated import dated_landslides
+from ispra_idrogeo.triggers import triggers
+
+async with IdroGEO() as idrogeo:
+    found = await dated_landslides(idrogeo, sources=["iffi"], max_interval_days=1)
+    why = await triggers(idrogeo)  # by IFFI id
+
+not_rain = {"earthquake", "works", "other"}
+kept = [x for x in found if x.id not in why or why[x.id].label not in not_rain]
+```
+
+Each `Trigger` has a `label` (`rain`, `earthquake`, `works`, `other`,
+`unknown`), `rain_only` (rain is the only external cause marked), the
+triggering `codes` as written and `origin` (`"coded"`: read from the codes by
+a rule, no model). `trigger_of(causes)` reads one record's list.
+
+On 28 November 2026, of the 10,822 IFFI landslides dated to the day, 4,686
+(43%) mark a triggering cause: rain for 3,775 (alone for 3,408), works for
+92, an earthquake for 46, another physical cause (frost, snowmelt, wetting
+and drying) or a mix without rain for 404; 369 mark only the slope itself
+(fractured rock, a river eroding the toe). The limits:
+
+- **`unknown` means "not said", not "not rain".** 6,505 of 10,822 are
+  unknown. A study can drop the 542 that name something other than rain and
+  keep the rest; dropping the unknown ones too is another study.
+- **It follows the regions.** Trentino-Alto Adige marks a trigger on 57% of
+  its dated landslides, Veneto on 25%, Friuli-Venezia Giulia on 4%.
+- **The events have no cause at all**: half of the landslides dated to the
+  day since 2018 will never have a trigger from these data.
+
 ### How far to trust the data, place by place
 
 <!-- --8<-- [start:reliability] -->
@@ -1588,6 +1626,12 @@ All checked against the live service on 3–4 November 2026, and again every
 day by `tests/live/` (`make live`): if IdroGEO changes one of these, the
 `live` workflow opens an issue.
 
+- **A yes that is written two ways.** In the causes of a landslide
+  (`cause`), `innescante` is a JSON boolean in some records and the text
+  `"true"` or `"false"` in others (16,959 texts against 25,568 booleans on
+  28 November 2026). In Python the text `"false"` is true. A few causes also
+  carry code `65`, which the code list does not have.
+  `ispra_idrogeo.triggers` reads both.
 <!-- --8<-- [end:traps] -->
 
 ---

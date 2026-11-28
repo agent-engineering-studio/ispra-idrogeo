@@ -14,6 +14,7 @@ from collections.abc import AsyncIterator, Awaitable, Callable, Mapping
 from pathlib import Path
 from typing import Any
 
+import httpx
 from starlette.applications import Starlette
 from starlette.requests import Request
 from starlette.responses import JSONResponse, PlainTextResponse, Response
@@ -104,6 +105,10 @@ def create_app(data: Data | None = None, config: dict[str, Any] | None = None) -
             return JSONResponse({"error": "non ancora disponibile", "detail": str(exc)}, 503)
         except (IdrogeoError, ValueError) as exc:
             return JSONResponse({"error": "IdroGEO", "detail": str(exc)}, 502)
+        except httpx.HTTPError as exc:
+            # IdroGEO did not answer (a timeout, a dropped connection): its fault, not ours
+            detail = str(exc) or type(exc).__name__
+            return JSONResponse({"error": "IdroGEO non risponde", "detail": detail}, 502)
 
     async def panel(request: Request) -> Response:
         async def run(r: Request) -> Response:

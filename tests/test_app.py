@@ -1,5 +1,6 @@
 from typing import Any
 
+import httpx
 import pytest
 from starlette.testclient import TestClient
 
@@ -130,12 +131,16 @@ class FakeData(Data):
     async def panel(self, code: int) -> dict[str, Any]:
         if code == 1:
             raise IdrogeoError("unknown")
+        if code == 2:
+            raise httpx.ReadTimeout("")
         return panel(code, PIR, IFFI, {})
 
     async def landslides(self, code: int) -> dict[str, Any]:
         raise UnavailableError("warehouse loading")
 
     async def dated(self, code: int) -> dict[str, Any]:
+        if code == 2:
+            raise httpx.RemoteProtocolError("Server disconnected without sending a response.")
         return {"type": "FeatureCollection", "features": []}
 
     async def contract(self) -> dict[str, Any]:
@@ -154,6 +159,12 @@ def test_routes() -> None:
         assert client.get("/api/find?q=sarno").json()[0]["code"] == 65135
         assert client.get("/api/comune/65135").json()["name"] == "Sarno"
         assert client.get("/api/comune/1").status_code == 502
+        # IdroGEO not answering is a 502 too, never a 500 of this page
+        down = client.get("/api/comune/2")
+        assert down.status_code == 502
+        assert down.json() == {"error": "IdroGEO non risponde", "detail": "ReadTimeout"}
+        dropped = client.get("/api/comune/2/dated.geojson")
+        assert dropped.status_code == 502 and "disconnected" in dropped.json()["detail"]
         assert client.get("/api/comune/65135/iffi.geojson").status_code == 503
         assert client.get("/api/comune/65135/dated.geojson").json()["features"] == []
         assert client.get("/api/contract").json()["ok"] is True

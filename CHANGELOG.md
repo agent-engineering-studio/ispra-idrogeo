@@ -6,6 +6,26 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.16.0] - 2026-11-28
+
+### Added
+
+- `ispra_idrogeo.triggers`: what IFFI says set a dated landslide off.
+  `triggers(idrogeo)` reads the causes of every dated record in one request
+  and gives a `Trigger` per IFFI id: a `label` (`rain`, `earthquake`,
+  `works`, `other`, `unknown`), `rain_only`, the triggering `codes` and
+  `origin` (`"coded"`: no model). `trigger_of(causes)` reads one list,
+  `triggering(causes)` the codes marked as triggering, `summary` counts by
+  label. On 28 November 2026, 43% of the IFFI landslides dated to the day
+  mark a triggering cause, rain in four out of five; the events have none.
+- Known traps: `innescante` is a boolean in some records and the text
+  `"true"` / `"false"` in others; code `65` is not in the code list.
+
+### Fixed
+
+- *Mappa dei dati*: when IdroGEO does not answer (a timeout, a dropped
+  connection) the page's API says 502 with "IdroGEO non risponde", not 500.
+
 ## [0.15.0] - 2026-11-28
 
 ### Added
