@@ -68,6 +68,10 @@ SARNO = (40.829, 14.617)
 #: still loading. Reading them all from IdroGEO takes seconds on a good day and
 #: minutes on a bad one; the reading goes on, and the next request gets it.
 DATED_WAIT_S = 20.0
+#: Seconds to wait before loading the warehouse again after a failure: IdroGEO
+#: drops a connection now and then, and a page should not stay without its
+#: layers until someone restarts it. The last wait repeats.
+RETRY_S: tuple[float, ...] = (30, 60, 120, 300, 600)
 
 
 class Cache:
@@ -197,7 +201,21 @@ class Data:
     # the warehouse, loaded once in the background
 
     async def load_warehouse(self, layers: tuple[str, ...] = LAYERS) -> None:
-        """Download (if changed) and load the layers; the page shows the state."""
+        """Download (if changed) and load the layers; the page shows the state.
+
+        A failure is shown on the page and tried again after :data:`RETRY_S`
+        (30 seconds, then longer, then every 10 minutes) until it works. A
+        layer already loaded is not downloaded again: ``sync`` asks only for
+        what changed.
+        """
+        attempt = 0
+        while not await self._load_once(layers):
+            wait = RETRY_S[min(attempt, len(RETRY_S) - 1)]
+            self.state["warehouse"] += f" (nuovo tentativo tra {wait:g} s)"
+            attempt += 1
+            await asyncio.sleep(wait)
+
+    async def _load_once(self, layers: tuple[str, ...]) -> bool:
         from ispra_idrogeo.warehouse import Warehouse
 
         self.state["warehouse"] = "loading"
@@ -207,9 +225,11 @@ class Data:
                     self.state["layers"][name] = "loading"
                     await opened.sync(self.idrogeo, [name])
                     self.state["layers"][name] = "ready"
-            self.state["warehouse"] = "ready"
         except Exception as exc:  # shown on the page, never fatal
-            self.state["warehouse"] = f"failed: {exc}"
+            self.state["warehouse"] = f"failed: {exc or type(exc).__name__}"
+            return False
+        self.state["warehouse"] = "ready"
+        return True
 
     def _query(self, sql: str, params: list[Any]) -> list[dict[str, Any]]:
         from ispra_idrogeo.warehouse import Warehouse

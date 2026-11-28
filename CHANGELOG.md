@@ -14,6 +14,10 @@ All notable changes to this project are documented here. The format follows
   disponibile" (503) while the reading goes on. Before, each region read the
   whole inventory again, after asking IdroGEO for the municipality's panel,
   with no limit: on 28 November 2026 a request waited more than 280 seconds.
+- *Mappa dei dati*: when loading the IFFI inventory and the hazard map fails
+  (IdroGEO dropped the connection), the page tries again after 30 seconds,
+  then longer, then every 10 minutes, instead of staying without its layers
+  until restarted. The page shows the next try.
 
 ## [0.16.0] - 2026-11-28
 
