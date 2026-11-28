@@ -367,6 +367,8 @@ async def test_dated_landslides_reads_both_sources(tmp_path: Path) -> None:
     await client.aclose()
 
 
+#: The schema as egms-client 0.11.0 publishes it, read on 28 November 2026 from
+#: https://agentengineering.it/egms-client/schema/opendata-record-v2.json
 SCHEMA = json.loads(Path(__file__).with_name("opendata-record-v2.json").read_text("utf-8"))
 #: The three records egms-client wrote from real landslides with its own copy of the mapping.
 EXAMPLES = sorted(Path(__file__).with_name("records-v2").glob("ispra-idrogeo-landslide-*.json"))
