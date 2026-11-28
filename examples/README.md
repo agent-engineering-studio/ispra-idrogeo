@@ -12,7 +12,7 @@ November 2026).
 | [03 · What changed](03-what-changed.ipynb) | Events year by year, the records changed in the last week, and one round of `idrogeo watch` |
 
 ```bash
-make notebooks                       # Jupyter in a container: http://localhost:8888/lab?token=idrogeo
+make notebooks                       # Jupyter in a container: http://localhost:8882/lab?token=idrogeo
 # or, without Docker:
 uv run --group notebooks jupyter lab
 ```

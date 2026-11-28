@@ -1,4 +1,4 @@
-.PHONY: start stop app app-up help check lint format typecheck test build docs docs-serve live benchmark benchmark-record \
+.PHONY: start stop app app-up demo docker init help check lint format typecheck test build docs docs-serve live benchmark benchmark-record \
 	test-notebooks up down restart ps logs health notebooks cli shell \
 	docker-build docker-test-notebooks clean eval data-dir
 
@@ -8,7 +8,7 @@
 -include .env
 NAME ?= $(or $(IDROGEO_NAME),ispra-idrogeo)
 IDROGEO_MCP_PORT ?= 8767
-IDROGEO_JUPYTER_PORT ?= 8888
+IDROGEO_JUPYTER_PORT ?= 8882
 IDROGEO_JUPYTER_TOKEN ?= idrogeo
 export IDROGEO_NAME := $(NAME)
 export IDROGEO_MCP_PORT IDROGEO_JUPYTER_PORT IDROGEO_JUPYTER_TOKEN
@@ -74,7 +74,14 @@ app:  ## The Mappa dei dati, here: http://127.0.0.1:3002
 	sh app/vendor.sh
 	uv run --group app uvicorn --factory app.api:create_app --host 127.0.0.1 --port 3002
 
+init:  ## Download what Limen uses into $(DATA_ROOT)/ispra-idrogeo (network; a few GB the first time)
+	DATA_ROOT=$(DATA_ROOT) uv run idrogeo init
+
 # Containers
+
+demo: app-up  ## The same as app-up: the Mappa dei dati in a container
+
+docker: docker-build  ## The same as docker-build: build the images
 
 app-up: data-dir  ## The Mappa dei dati in a container: http://localhost:$(IDROGEO_APP_PORT)
 	docker compose --profile app up --build --detach app

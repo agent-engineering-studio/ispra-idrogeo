@@ -28,6 +28,15 @@ study from counting those twice.
 It is a rule, not a fact: two landslides of the same storm on the same slope
 pair too.
 
+:func:`instant_utc` gives the instant a landslide stands for, by one
+convention shared by every library of the family: a time is read as
+Europe/Rome; a landslide with no time takes the end of its day in Rome. It
+is the latest moment the landslide can have happened, so the rain before it
+is all the rain that can have caused it.
+
+:func:`twin_records` is the rule of :func:`twins` for plain records of any
+catalogue, so an application that joins several has one duplicate rule.
+
 Not here: any date for the 96% that have none. Both sources are CC BY-SA 4.0.
 """
 
@@ -40,13 +49,14 @@ import re
 from collections import Counter
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import asdict, dataclass, fields
-from datetime import date, timedelta
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from typing import Any, Literal
+from zoneinfo import ZoneInfo
 
 from ispra_idrogeo.client import IdroGEO
 from ispra_idrogeo.grounding import SOURCES
-from ispra_idrogeo.sources import opendata
+from ispra_idrogeo.sources import BASE_URL, REGION_NAMES, opendata
 
 Source = Literal["iffi", "eventi"]
 Precision = Literal["hour", "day", "interval"]
@@ -98,6 +108,10 @@ class DatedLandslide:
     #: Events only: ``True`` for the main event of a series.
     main_event: bool | None
     citation: str
+
+    def as_record(self) -> dict[str, Any]:
+        """The landslide as an ``opendata-record/v2`` event: see :func:`as_record`."""
+        return as_record(self)
 
     def as_dict(self) -> dict[str, Any]:
         """The landslide as a plain record: built-in types only, JSON-ready.
@@ -299,8 +313,7 @@ def distance_m(a: DatedLandslide, b: DatedLandslide) -> float | None:
     """
     if a.lon is None or a.lat is None or b.lon is None or b.lat is None:
         return None
-    east = (a.lon - b.lon) * 111_320.0 * math.cos(math.radians((a.lat + b.lat) / 2))
-    return math.hypot(east, (a.lat - b.lat) * 110_574.0)
+    return _metres(a.lon, a.lat, b.lon, b.lat)
 
 
 def twins(
@@ -338,6 +351,169 @@ def twins(
             taken |= {id(record), id(event)}
             pairs.append((record, event))
     return pairs
+
+
+#: The time zone the sources write their days and times in.
+ROME = ZoneInfo("Europe/Rome")
+
+
+def instant_utc(landslide: DatedLandslide | Mapping[str, Any]) -> datetime:
+    """The instant a dated landslide stands for, in UTC.
+
+    The convention of every library of the family. With a ``time``, that time
+    on the ``start`` day, read as Europe/Rome. Without one, the end of its
+    day in Rome: midnight after ``end``, so an interval gives the end of its
+    last day. Takes a :class:`DatedLandslide` or its plain record
+    (:meth:`DatedLandslide.as_dict`): only ``start``, ``end`` and ``time``
+    are read.
+
+    ``2020-10-03`` at ``"14:30"`` is 12:30 UTC (summer time); ``2020-10-03``
+    with no time is 22:00 UTC of that day, ``2020-12-27`` is 23:00 UTC.
+    """
+    record = landslide.as_dict() if isinstance(landslide, DatedLandslide) else landslide
+    clock = record.get("time")
+    if clock:
+        hour, minute = (int(part) for part in str(clock).split(":")[:2])
+        day = _day(record["start"])
+        local = datetime(day.year, day.month, day.day, hour, minute, tzinfo=ROME)
+    else:
+        day = _day(record["end"]) + timedelta(days=1)
+        local = datetime(day.year, day.month, day.day, tzinfo=ROME)
+    return local.astimezone(UTC)
+
+
+#: The schema of :func:`as_record`, shared by the libraries of the family.
+RECORD_SCHEMA = "opendata-record/v2"
+#: Written in a record when its instant is the convention, not a time the source gives.
+END_OF_DAY = "end of the day, Europe/Rome"
+_CATALOGUES = {"iffi": "IdroGEO, IFFI", "eventi": "IdroGEO, eventi franosi"}
+
+
+def as_record(landslide: DatedLandslide | Mapping[str, Any]) -> dict[str, Any]:
+    """A dated landslide as an event record of the schema ``opendata-record/v2``.
+
+    The shape an application reads from every library of the family: source
+    and licence, the time with how wide it is, the place with how wide it is,
+    and the codes as named values. Takes a :class:`DatedLandslide` or its
+    plain record (:data:`RECORD_KEYS`); nothing is lost and nothing is added
+    but the name of the region.
+
+    ``time.instant`` is :func:`instant_utc`; ``time.convention`` is
+    :data:`END_OF_DAY` when the source gives no time, ``time.local_time`` the
+    time as written when it does. ``where`` is ``None`` without a point,
+    ``where_accuracy_m`` ``None`` when the source does not state it (every
+    IFFI record). ``reliability`` is ``None``: nobody scores one landslide;
+    :func:`ispra_idrogeo.reliability.reliability` says how far to trust the
+    inventory of its area.
+    """
+    from ispra_idrogeo import __version__
+
+    row = landslide.as_dict() if isinstance(landslide, DatedLandslide) else landslide
+    clock = row.get("time")
+    when: dict[str, Any] = {
+        "first": str(row["start"])[:10],
+        "last": str(row["end"])[:10],
+        "exact": True,
+        "precision": row["precision"],
+        "days": row["interval_days"],
+        "instant": instant_utc(row).strftime("%Y-%m-%dT%H:%M:%SZ"),
+    }
+    if clock:
+        when["local_time"] = str(clock)[:5]
+    else:
+        when["convention"] = END_OF_DAY
+    lon, lat = row.get("lon"), row.get("lat")
+    region: dict[str, Any] = {"value": row.get("region"), "scheme": "ISTAT region code"}
+    if region["value"] in REGION_NAMES:
+        region["label"] = REGION_NAMES[region["value"]]
+    return {
+        "schema": RECORD_SCHEMA,
+        "kind": "event",
+        "event": "landslide",
+        "id": f"{row['source']}:{row['id']}",
+        "source": {
+            "name": _CATALOGUES[row["source"]],
+            "url": f"{BASE_URL}/",
+            "licence": "CC BY-SA 4.0",
+            "attribution": row["citation"],
+        },
+        "made_by": {"name": "ispra-idrogeo", "version": __version__},
+        "time": when,
+        "where": None
+        if lon is None or lat is None
+        else {"type": "Point", "coordinates": [lon, lat]},
+        "where_accuracy_m": row.get("position_m"),
+        "reliability": None,
+        "values": {
+            "movement": {"value": row.get("movement"), "scheme": "IFFI movement type"},
+            "region": region,
+            "province": {"value": row.get("province"), "scheme": "ISTAT province code"},
+            "municipality": {
+                "value": row.get("municipality"),
+                "scheme": "ISTAT municipality code",
+            },
+            "main_event": {"value": row.get("main_event"), "meaning": "the main event of a series"},
+        },
+    }
+
+
+def twin_records(
+    records: Iterable[Mapping[str, Any]], *, max_distance_m: float = 1000, max_days: int = 1
+) -> list[tuple[Mapping[str, Any], Mapping[str, Any]]]:
+    """The pairs of plain records, from two different sources, that are probably one landslide.
+
+    The rule of :func:`twins` for any catalogue: both dated to the day
+    (``interval_days`` of 1, or ``start`` equal to ``end`` when a record has
+    no ``interval_days``), at most ``max_days`` apart, with points at
+    most ``max_distance_m`` apart, and a different ``source``. Each record is
+    in one pair at most: the nearest wins. Nearest pairs first; in a pair,
+    the record that came first in ``records`` is first, so put the catalogue
+    to drop (or to keep) first.
+
+    Reads ``source``, ``lon``, ``lat``, ``start``, and ``interval_days`` or
+    ``end`` (ISO days or dates); a record without a point or dated by an interval is never paired.
+    It is a rule, not a fact: two landslides of one storm on one slope pair too.
+    """
+    if max_distance_m < 0 or max_days < 0:
+        raise ValueError("max_distance_m and max_days must be 0 or more")
+    by_day: dict[date, list[tuple[int, float, float, Mapping[str, Any]]]] = {}
+    for position, record in enumerate(records):
+        lon, lat = record.get("lon"), record.get("lat")
+        if lon is None or lat is None:
+            continue
+        start = _day(record["start"])
+        days = record.get("interval_days")
+        if (days != 1) if days is not None else (start != _day(record.get("end", start))):
+            continue
+        by_day.setdefault(start, []).append((position, float(lon), float(lat), record))
+    close = []
+    for day, first in by_day.items():
+        for offset in range(max_days + 1):
+            for i, lon_a, lat_a, a in first:
+                for j, lon_b, lat_b, b in by_day.get(day + timedelta(days=offset), ()):
+                    if (offset == 0 and j <= i) or a.get("source") == b.get("source"):
+                        continue
+                    apart = _metres(lon_a, lat_a, lon_b, lat_b)
+                    if apart <= max_distance_m:
+                        close.append(
+                            (apart, min(i, j), max(i, j), a if i < j else b, b if i < j else a)
+                        )
+    taken: set[int] = set()
+    pairs = []
+    for _apart, i, j, a, b in sorted(close, key=lambda c: c[:3]):
+        if i not in taken and j not in taken:
+            taken |= {i, j}
+            pairs.append((a, b))
+    return pairs
+
+
+def _day(value: Any) -> date:
+    return value if isinstance(value, date) else date.fromisoformat(str(value)[:10])
+
+
+def _metres(lon_a: float, lat_a: float, lon_b: float, lat_b: float) -> float:
+    east = (lon_a - lon_b) * 111_320.0 * math.cos(math.radians((lat_a + lat_b) / 2))
+    return math.hypot(east, (lat_a - lat_b) * 110_574.0)
 
 
 def summary(found: Iterable[DatedLandslide]) -> dict[str, Any]:

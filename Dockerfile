@@ -4,7 +4,7 @@
 # "web"). Built from this folder, so it runs the code you see.
 #
 #   make up          the MCP server on http://localhost:8767/mcp
-#   make notebooks   Jupyter on http://localhost:8888
+#   make notebooks   Jupyter on http://localhost:8882
 #   make app-up      the Mappa dei dati on http://localhost:3002
 
 FROM ghcr.io/astral-sh/uv:python3.12-bookworm-slim AS app

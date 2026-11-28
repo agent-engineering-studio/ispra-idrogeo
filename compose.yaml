@@ -41,7 +41,7 @@ services:
     environment:
       JUPYTER_TOKEN: ${IDROGEO_JUPYTER_TOKEN:-idrogeo}
     ports:
-      - "127.0.0.1:${IDROGEO_JUPYTER_PORT:-8888}:8888"
+      - "127.0.0.1:${IDROGEO_JUPYTER_PORT:-8882}:8888"
     volumes:
       - ./examples:/home/idrogeo/examples
       - ${DATA_ROOT:-./data}/ispra-idrogeo:/data/ispra-idrogeo

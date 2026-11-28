@@ -491,7 +491,7 @@ make stop                              # stop everything (downloads stay in $DAT
 make up                                # the MCP server, on http://localhost:8767/mcp
 make health                            # {"status":"ok",…}
 make cli ARGS="hazard 40.829 14.617"   # any idrogeo command: P4, Sarno, 12.3°
-make notebooks                         # Jupyter on http://localhost:8888/lab?token=idrogeo
+make notebooks                         # Jupyter on http://localhost:8882/lab?token=idrogeo
 make docker-test-notebooks             # run the test notebook inside a container
 make cli ARGS="init"                   # download the national data for offline work
 make down                              # stop (downloads stay in $DATA_ROOT/ispra-idrogeo)
@@ -892,6 +892,15 @@ the area codes and its citation.
 strings, the keys of `ispra_idrogeo.dated.RECORD_KEYS`): hand that to code
 that must not know this library's classes. `region` is the ISTAT code;
 `region_name(7)` is `"Liguria"` and `region_code("Liguria")` is 7.
+
+`instant_utc(x)` is the instant the landslide stands for, in UTC: its time
+read as Europe/Rome, or, with no time, the end of its day in Rome. It is the
+latest moment it can have happened, so the rain before it is all the rain
+that can have caused it. `twin_records(records)` finds the same landslide in
+two catalogues, on plain records: dated to the day, at most one day and 1 km
+apart.
+`x.as_record()` gives the landslide as an event of the schema
+`opendata-record/v2`, shared with the other libraries of the family.
 
 What the data holds (22 November 2026):
 
