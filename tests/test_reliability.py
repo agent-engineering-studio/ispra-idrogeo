@@ -1,3 +1,6 @@
+import json
+from pathlib import Path
+
 import pytest
 
 from ispra_idrogeo.reliability import (
@@ -145,3 +148,69 @@ def test_a_map_with_other_fields_is_refused(monkeypatch: pytest.MonkeyPatch) -> 
         module.reliability_map()
     monkeypatch.undo()
     module.reliability_map.cache_clear()
+
+
+#: What Limen's own sentences (``limen.core.affidabilita_iffi._letture``, 28 November
+#: 2026) say for the areas of the map below: "level:code" to thin, Italian, English.
+LIMEN_READINGS = json.loads(
+    Path(__file__).with_name("limen_readings.json").read_text(encoding="utf-8")
+)
+
+
+def test_the_readings_are_the_ones_limen_wrote() -> None:
+    def row(name: str, landslides: int, day: int, edited: int, hazard: float) -> list[object]:
+        return [name, 1000.0, landslides, day, day, 0, 0, 0, edited, hazard]
+
+    found = ReliabilityMap(
+        built_on="2026-11-28",
+        levels={
+            "regioni": {
+                "1": row("Full", 9900, 2040, 4950, 500.0),
+                "2": row("Thin", 100, 0, 1, 500.0),
+                "3": row("Empty", 0, 0, 0, 0.0),
+            },
+            "province": {
+                "1": row("Thin province", 15, 0, 0, 20.0),
+                "2": row("Full province", 500, 5, 5, 20.0),
+            },
+            "comuni": {
+                "1001": row("Thin town", 1, 0, 0, 10.0),
+                "1002": row("Empty town", 0, 0, 0, 0.5),
+                "2001": row("Wide map", 1234, 3, 1, 600.0),
+                "2002": row("Tiny share", 5000, 1, 2, 10.0),
+            },
+        },
+    )
+    assert len(LIMEN_READINGS) == 7
+    for key, said in LIMEN_READINGS.items():
+        level, code = key.split(":")
+        area = found.at(level, int(code))
+        assert area.thin is said["thin"] and area.as_dict()["thin"] is said["thin"]
+        assert area.reading() == area.reading("it") == said["it"]
+        # the one deliberate difference: Limen wrote "1 landslides"
+        assert area.reading("en") == said["en"].replace("maps 1 landslides", "maps 1 landslide")
+    assert "maps 1 landslides" in LIMEN_READINGS["comuni:1001"]["en"]
+    # a municipality is judged by its province, a region and a province by themselves
+    town = found.at("comuni", 1001)
+    assert town.judged == (town.province_per_hazard_km2, town.province_vs_italy)
+    province = found.at("province", 1)
+    assert province.judged == (province.landslides_per_hazard_km2, province.vs_italy)
+    assert province.thin
+    assert province.reading().startswith("In questa provincia IFFI censisce 15 frane")
+    assert "per il pericolo mappato in questa provincia: 0,8 per km²" in province.reading()
+    assert province.reading("en").startswith("In this province IFFI maps 15 landslides")
+    assert "mapped in this province: 0.8 per km²" in province.reading("en")
+
+
+def test_what_is_not_measured_in_italian() -> None:
+    from ispra_idrogeo import report
+    from ispra_idrogeo.reliability import NOT_MEASURED_IT
+
+    assert len(NOT_MEASURED_IT) == len(NOT_MEASURED)
+    # the twins are a rule, and both lists say so
+    assert "only a rule (at most one day and 1 km apart), not a check" in NOT_MEASURED[2]
+    assert (
+        "solo una regola (al più un giorno e 1 km di distanza), non una verifica"
+        in (NOT_MEASURED_IT[2])
+    )
+    assert report.NOT_MEASURED_IT is NOT_MEASURED_IT  # one list, also where it used to be

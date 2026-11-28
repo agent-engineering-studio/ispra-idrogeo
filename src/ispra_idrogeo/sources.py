@@ -16,6 +16,7 @@ Coordinates in the files are in EPSG:32632 (WGS 84 / UTM zone 32N).
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import Literal
 
@@ -65,6 +66,32 @@ REGIONS: dict[int, str] = {
     18: "calabria",
     19: "sicilia",
     20: "sardegna",
+}
+
+#: Region names by ISTAT region code, as ISTAT writes them (and e-ITALICA
+#: does): all twenty, Trentino-Alto Adige included. :func:`region_name` and
+#: :func:`region_code` read it both ways.
+REGION_NAMES: dict[int, str] = {
+    1: "Piemonte",
+    2: "Valle d'Aosta",
+    3: "Lombardia",
+    4: "Trentino-Alto Adige",
+    5: "Veneto",
+    6: "Friuli-Venezia Giulia",
+    7: "Liguria",
+    8: "Emilia-Romagna",
+    9: "Toscana",
+    10: "Umbria",
+    11: "Marche",
+    12: "Lazio",
+    13: "Abruzzo",
+    14: "Molise",
+    15: "Campania",
+    16: "Puglia",
+    17: "Basilicata",
+    18: "Calabria",
+    19: "Sicilia",
+    20: "Sardegna",
 }
 
 #: Province file names by ISTAT province code: the two autonomous provinces,
@@ -152,3 +179,44 @@ def sensor_data() -> Dataset:
 def region_area(cod_reg: int) -> str:
     """The file name of a region from its ISTAT code; ``KeyError`` for 4 or unknown."""
     return REGIONS[cod_reg]
+
+
+def iffi_areas(cod_reg: Iterable[int]) -> tuple[str, ...]:
+    """The areas with IFFI files of their own for these ISTAT region codes, in order.
+
+    A region gives its file name; Trentino-Alto Adige (4) has no file and
+    gives its two provinces, ``"bolzano"`` and ``"trento"``. An unknown code
+    gives nothing.
+    """
+    areas: list[str] = []
+    for code in cod_reg:
+        if code == 4:
+            areas += [PROVINCES[21], PROVINCES[22]]
+        elif code in REGIONS:
+            areas.append(REGIONS[code])
+    return tuple(areas)
+
+
+def _slug(name: str) -> str:
+    return "-".join("".join(c if c.isalpha() else " " for c in name.lower()).split())
+
+
+_CODES = {_slug(name): code for code, name in REGION_NAMES.items()}
+
+
+def region_name(cod_reg: int) -> str:
+    """The name of a region from its ISTAT code (1-20); ``KeyError`` if unknown."""
+    return REGION_NAMES[cod_reg]
+
+
+def region_code(name: str) -> int:
+    """The ISTAT code of a region from its name; ``KeyError`` if unknown.
+
+    Case, spaces, hyphens and apostrophes do not matter, so the names of
+    :data:`REGION_NAMES` and the file names of :data:`REGIONS` both work:
+    ``"Valle d'Aosta"``, ``"valle-d-aosta"`` and ``"VALLE D AOSTA"`` are 2.
+    """
+    try:
+        return _CODES[_slug(name)]
+    except KeyError:
+        raise KeyError(name) from None

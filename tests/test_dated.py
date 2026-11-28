@@ -170,6 +170,35 @@ def test_select_and_summary() -> None:
     assert found[0].as_dict()["start"] == "2020-01-01"
 
 
+def test_a_record_is_plain_and_its_keys_are_a_contract() -> None:
+    import json
+
+    from ispra_idrogeo.dated import RECORD_KEYS
+
+    one = from_event(
+        _event(data_certa="2020-10-03T14:30", accuratezza_posizione="1000", regione=7), TODAY
+    )
+    assert one is not None
+    record = one.as_dict()
+    # what another library reads without knowing DatedLandslide
+    assert tuple(record) == RECORD_KEYS
+    assert {
+        "source",
+        "id",
+        "lon",
+        "lat",
+        "start",
+        "end",
+        "time",
+        "precision",
+        "interval_days",
+        "position_m",
+        "region",
+    } <= set(RECORD_KEYS)
+    assert all(type(v) in (str, int, float, bool, type(None)) for v in record.values())
+    assert json.loads(json.dumps(record)) == record
+
+
 def test_twins_are_the_same_landslide_in_both_sources() -> None:
     day = date(2023, 5, 16)
     here = {"lon": 12.0, "lat": 44.0, "start": day, "end": day}

@@ -1,0 +1,37 @@
+{
+ "regioni:1": {
+  "it": "In questa regione IFFI censisce 9.900 frane: 2.040 datate al giorno (20,6 %); 50,0 % dei record modificati dal 2021. Completezza dell'inventario e precisione delle posizioni non sono misurate.",
+  "en": "In this region IFFI maps 9,900 landslides: 2,040 dated to the day (20.6%); 50.0% of the records edited since 2021. How complete the inventory is and how accurate its positions are is not measured.",
+  "thin": false
+ },
+ "regioni:2": {
+  "it": "In questa regione IFFI censisce 100 frane: nessuna datata al giorno; 1,0 % dei record modificati dal 2021. Poche frane censite per il pericolo mappato in questa regione: 0,2 per km² di territorio in pericolosità da frana P3+P4, contro 10 in Italia. Una densità bassa qui può voler dire che si è rilevato poco, non che le frane siano poche. Completezza dell'inventario e precisione delle posizioni non sono misurate.",
+  "en": "In this region IFFI maps 100 landslides: none dated to the day; 1.0% of the records edited since 2021. Few IFFI landslides for the hazard mapped in this region: 0.2 per km² of land in landslide hazard P3+P4, against 10 in Italy. A low density here may mean that little was surveyed, not that few landslides happen. How complete the inventory is and how accurate its positions are is not measured.",
+  "thin": true
+ },
+ "regioni:3": {
+  "it": "In questa regione IFFI non censisce frane: può voler dire che non ce ne sono o che nessuno le ha rilevate. Completezza dell'inventario e precisione delle posizioni non sono misurate.",
+  "en": "In this region IFFI maps no landslides: there may be none, or none were surveyed. How complete the inventory is and how accurate its positions are is not measured.",
+  "thin": false
+ },
+ "comuni:1001": {
+  "it": "In questo comune IFFI censisce 1 frana: nessuna datata al giorno; 0,0 % dei record modificati dal 2021. Poche frane censite per il pericolo mappato in questa provincia: 0,8 per km² di territorio in pericolosità da frana P3+P4, contro 10 in Italia. Una densità bassa qui può voler dire che si è rilevato poco, non che le frane siano poche. Completezza dell'inventario e precisione delle posizioni non sono misurate.",
+  "en": "In this municipality IFFI maps 1 landslides: none dated to the day; 0.0% of the records edited since 2021. Few IFFI landslides for the hazard mapped in this province: 0.8 per km² of land in landslide hazard P3+P4, against 10 in Italy. A low density here may mean that little was surveyed, not that few landslides happen. How complete the inventory is and how accurate its positions are is not measured.",
+  "thin": true
+ },
+ "comuni:1002": {
+  "it": "In questo comune IFFI non censisce frane: può voler dire che non ce ne sono o che nessuno le ha rilevate. Poche frane censite per il pericolo mappato in questa provincia: 0,8 per km² di territorio in pericolosità da frana P3+P4, contro 10 in Italia. Una densità bassa qui può voler dire che si è rilevato poco, non che le frane siano poche. Completezza dell'inventario e precisione delle posizioni non sono misurate.",
+  "en": "In this municipality IFFI maps no landslides: there may be none, or none were surveyed. Few IFFI landslides for the hazard mapped in this province: 0.8 per km² of land in landslide hazard P3+P4, against 10 in Italy. A low density here may mean that little was surveyed, not that few landslides happen. How complete the inventory is and how accurate its positions are is not measured.",
+  "thin": true
+ },
+ "comuni:2001": {
+  "it": "In questo comune IFFI censisce 1.234 frane: 3 datate al giorno (0,2 %); meno dello 0,1 % dei record modificati dal 2021. Completezza dell'inventario e precisione delle posizioni non sono misurate.",
+  "en": "In this municipality IFFI maps 1,234 landslides: 3 dated to the day (0.2%); less than 0.1% of the records edited since 2021. How complete the inventory is and how accurate its positions are is not measured.",
+  "thin": false
+ },
+ "comuni:2002": {
+  "it": "In questo comune IFFI censisce 5.000 frane: 1 datate al giorno (meno dello 0,1 %); meno dello 0,1 % dei record modificati dal 2021. Completezza dell'inventario e precisione delle posizioni non sono misurate.",
+  "en": "In this municipality IFFI maps 5,000 landslides: 1 dated to the day (less than 0.1%); less than 0.1% of the records edited since 2021. How complete the inventory is and how accurate its positions are is not measured.",
+  "thin": false
+ }
+}

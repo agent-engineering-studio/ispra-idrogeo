@@ -52,6 +52,7 @@ from typing import Any, Literal
 from ispra_idrogeo.grounding import SOURCES
 
 Level = Literal["regioni", "province", "comuni"]
+Lang = Literal["it", "en"]
 LEVELS: tuple[Level, ...] = ("regioni", "province", "comuni")
 #: The columns of each row of the table, in order.
 FIELDS = (
@@ -74,9 +75,25 @@ THIN = 0.2
 NOT_MEASURED = (
     "the accuracy of IFFI positions: every record says 'esatta'",
     "how complete the inventory is: there is no reference to compare it with",
-    "whether an event and an IFFI record are the same landslide",
+    "whether an event and an IFFI record are the same landslide: there is only a rule "
+    "(at most one day and 1 km apart), not a check",
     "the year each region last surveyed its landslides: ISPRA does not publish it",
 )
+
+
+#: :data:`NOT_MEASURED` in Italian.
+NOT_MEASURED_IT = (
+    "la precisione delle posizioni IFFI: ogni record dice «esatta»",
+    "quanto è completo l'inventario: non c'è un riferimento con cui confrontarlo",
+    "se un evento e una frana IFFI sono la stessa frana: c'è solo una regola "
+    "(al più un giorno e 1 km di distanza), non una verifica",
+    "l'anno in cui ogni Regione ha rilevato le sue frane: ISPRA non lo pubblica",
+)
+_HERE = {
+    "it": {"comuni": "In questo comune", "province": "In questa provincia"},
+    "en": {"comuni": "In this municipality", "province": "In this province"},
+}
+_AROUND = {"it": {"regioni": "in questa regione"}, "en": {"regioni": "in this region"}}
 
 
 @dataclass(frozen=True, slots=True)
@@ -119,11 +136,97 @@ class Reliability:
         """Landslides dated to the day since 2018, IFFI and events (may overlap)."""
         return self.iffi_day_since_2018 + self.events_since_2018
 
+    @property
+    def judged(self) -> tuple[float | None, float | None]:
+        """The landslides per km² of hazard land, and the share of Italy's, this area is judged by.
+
+        A municipality is judged by its province: its own ratio follows the
+        shape of its hazard map more than the survey.
+        """
+        if self.level == "comuni":
+            return self.province_per_hazard_km2, self.province_vs_italy
+        return self.landslides_per_hazard_km2, self.vs_italy
+
+    @property
+    def thin(self) -> bool:
+        """Under :data:`THIN` of Italy's landslides per km² of hazard land: little surveyed?"""
+        vs_italy = self.judged[1]
+        return vs_italy is not None and vs_italy < THIN
+
+    def reading(self, lang: Lang = "it") -> str:
+        """One sentence, in Italian or English, to put next to an IFFI figure.
+
+        How many landslides IFFI maps here, how many dated to the day, how
+        many records edited since 2021, that the inventory is thin for the
+        hazard mapped (when :attr:`thin`), and what is not measured.
+        """
+        it = lang == "it"
+        here = _HERE[lang].get(self.level, "In questa regione" if it else "In this region")
+        limit = (
+            "Completezza dell'inventario e precisione delle posizioni non sono misurate."
+            if it
+            else "How complete the inventory is and how accurate its positions are is not measured."
+        )
+        few = self._few(lang)
+        if self.landslides == 0:
+            if it:
+                return (
+                    f"{here} IFFI non censisce frane: può voler dire che non ce ne sono "
+                    f"o che nessuno le ha rilevate.{few} {limit}"
+                )
+            return (
+                f"{here} IFFI maps no landslides: there may be none, or none were surveyed."
+                f"{few} {limit}"
+            )
+        day = round((self.day_share or 0.0) * self.landslides)
+        day_share = _percent(self.day_share or 0.0, lang)
+        edited = _percent(self.edited_since_2021_share or 0.0, lang)
+        if it:
+            count = f"{self.landslides:,}".replace(",", ".")
+            dated = (
+                f"{day:,}".replace(",", ".") + f" datate al giorno ({day_share})"
+                if day
+                else "nessuna datata al giorno"
+            )
+            noun = "frana" if self.landslides == 1 else "frane"
+            return (
+                f"{here} IFFI censisce {count} {noun}: {dated}; "
+                f"{edited} dei record modificati dal 2021.{few} {limit}"
+            )
+        dated = f"{day:,} dated to the day ({day_share})" if day else "none dated to the day"
+        return (
+            f"{here} IFFI maps {self.landslides:,} landslide{'' if self.landslides == 1 else 's'}: "
+            f"{dated}; "
+            f"{edited} of the records edited since 2021.{few} {limit}"
+        )
+
+    def _few(self, lang: Lang) -> str:
+        """The sentence on a thin inventory, with a space before it; empty when it is not."""
+        ratio = self.judged[0]
+        italy = self.italy_per_hazard_km2
+        if not self.thin or ratio is None or italy is None:
+            return ""
+        if lang == "it":
+            where = _AROUND["it"].get(self.level, "in questa provincia")
+            return (
+                f" Poche frane censite per il pericolo mappato {where}: "
+                f"{f'{ratio:g}'.replace('.', ',')} per km² di territorio in pericolosità da "
+                f"frana P3+P4, contro {f'{italy:g}'.replace('.', ',')} in Italia. Una densità "
+                "bassa qui può voler dire che si è rilevato poco, non che le frane siano poche."
+            )
+        where = _AROUND["en"].get(self.level, "in this province")
+        return (
+            f" Few IFFI landslides for the hazard mapped {where}: {ratio:g} per km² of land in "
+            f"landslide hazard P3+P4, against {italy:g} in Italy. A low density here may mean "
+            "that little was surveyed, not that few landslides happen."
+        )
+
     def as_dict(self) -> dict[str, Any]:
-        """JSON-ready, with ``dated_since_2018``."""
+        """JSON-ready, with ``dated_since_2018`` and ``thin``."""
         out = asdict(self)
         out["notes"], out["not_measured"] = list(self.notes), list(self.not_measured)
         out["dated_since_2018"] = self.dated_since_2018
+        out["thin"] = self.thin
         return out
 
 
@@ -179,6 +282,14 @@ def reliability(level: Level, code: int) -> Reliability:
 
 def _share(part: int, whole: int) -> float | None:
     return part / whole if whole else None
+
+
+def _percent(share: float, lang: Lang) -> str:
+    """A share as the readings write it: "4,3 %" in Italian, "4.3%" in English."""
+    if 0 < share < 0.001:
+        return "meno dello 0,1 %" if lang == "it" else "less than 0.1%"
+    text = f"{share * 100:.1f}"
+    return text.replace(".", ",") + " %" if lang == "it" else text + "%"
 
 
 def _pct(share: float) -> str:
