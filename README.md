@@ -888,6 +888,11 @@ within), `time` when one is written, `precision` (`hour`, `day`,
 point, `None` when the source does not state it), `lon`/`lat` in degrees,
 the area codes and its citation.
 
+`x.as_dict()` gives the same as a plain record (built-in types, dates as ISO
+strings, the keys of `ispra_idrogeo.dated.RECORD_KEYS`): hand that to code
+that must not know this library's classes. `region` is the ISTAT code;
+`region_name(7)` is `"Liguria"` and `region_code("Liguria")` is 7.
+
 What the data holds (22 November 2026):
 
 | | IFFI records | Events |
@@ -1022,7 +1027,8 @@ landslides dated to the day since 2018).
   bulk loads too (117,282 records carry the placeholder date 2000-12-31,
   79,772 the migration of 18 July 2017): it says how recently the inventory
   was touched, not surveyed;
-- whether an event and an IFFI record are the same landslide.
+- whether an event and an IFFI record are the same landslide: `twins` is a
+  rule (at most one day and 1 km apart), not a check.
 
 The table is rebuilt with `uv run python tools/build_reliability.py` (about
 two minutes) and dated in `reliability_map().built_on`.

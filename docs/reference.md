@@ -18,6 +18,22 @@
 
 ::: ispra_idrogeo.sources
 
+## Dated landslides
+
+Each landslide is also a plain record, `DatedLandslide.as_dict()`: built-in
+types only, with the keys of `RECORD_KEYS`. That record is the contract for
+code that must not import this package's classes.
+
+::: ispra_idrogeo.dated
+
+## How far to trust the data
+
+::: ispra_idrogeo.reliability
+
+## Exposure of a municipality
+
+::: ispra_idrogeo.exposure
+
 ## Search filters
 
 ::: ispra_idrogeo.filters

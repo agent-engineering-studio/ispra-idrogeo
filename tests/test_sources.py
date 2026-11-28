@@ -6,10 +6,14 @@ from ispra_idrogeo import (
     ITALY,
     LANDSLIDE_LAYERS,
     PROVINCES,
+    REGION_NAMES,
     REGIONS,
+    iffi_areas,
     mosaic,
     opendata,
     region_area,
+    region_code,
+    region_name,
     sensor_data,
 )
 
@@ -63,3 +67,30 @@ def test_stem_of_a_plain_file() -> None:
     from ispra_idrogeo import Dataset
 
     assert Dataset(url="u", filename="readme.txt").stem == "readme.txt"
+
+
+def test_region_names_both_ways() -> None:
+    assert len(REGION_NAMES) == 20
+    assert region_name(2) == "Valle d'Aosta"
+    assert region_name(4) == "Trentino-Alto Adige"  # no file of its own, but a name
+    for code, name in REGION_NAMES.items():
+        assert region_code(name) == code
+    # the file names work too, and so does any case or separator
+    for code, area in REGIONS.items():
+        assert region_code(area) == code
+    assert region_code("VALLE D AOSTA") == 2
+    assert region_code(" friuli venezia giulia ") == 6
+    with pytest.raises(KeyError, match="Atlantide"):
+        region_code("Atlantide")
+    with pytest.raises(KeyError):
+        region_name(21)
+
+
+def test_iffi_areas_of_regions() -> None:
+    # the answers of Limen's aree_iffi (limen.integrations.idrogeo.geodati)
+    assert iffi_areas([1]) == ("piemonte",)
+    assert iffi_areas([4]) == ("bolzano", "trento")  # no regional file: its two provinces
+    assert iffi_areas([3, 4, 20]) == ("lombardia", "bolzano", "trento", "sardegna")
+    assert iffi_areas([99, 16]) == ("puglia",)  # an unknown code gives nothing
+    assert iffi_areas([]) == ()
+    assert iffi_areas(iter(REGIONS)) == tuple(REGIONS.values())

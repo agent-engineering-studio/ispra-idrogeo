@@ -25,6 +25,7 @@ from typing import TYPE_CHECKING, Any
 
 from ispra_idrogeo.grounding import SOURCES, check_claims, check_text
 from ispra_idrogeo.predisposition import ITALIAN, predisposition
+from ispra_idrogeo.reliability import NOT_MEASURED_IT as NOT_MEASURED_IT
 from ispra_idrogeo.reliability import THIN, reliability
 
 if TYPE_CHECKING:
@@ -40,12 +41,6 @@ NOTE_IT = (
     "È una classe di predisposizione calcolata sulle mappe ufficiali di pericolo, non "
     "un'allerta: non usa la pioggia. Per le allerte valgono i bollettini della Protezione "
     "Civile e della Regione."
-)
-NOT_MEASURED_IT = (
-    "la precisione delle posizioni IFFI: ogni record dice «esatta»",
-    "quanto è completo l'inventario: non c'è un riferimento con cui confrontarlo",
-    "se un evento e una frana IFFI sono la stessa frana",
-    "l'anno in cui ogni Regione ha rilevato le sue frane: ISPRA non lo pubblica",
 )
 #: The numbers the template itself writes (thresholds, census year, the 1 km of the events).
 TEMPLATE_FIGURES = {"census": 2021, "since": 2018, "within_km": 1, "steps": [0, 5, 15, 30]}

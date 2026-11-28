@@ -39,7 +39,7 @@ import math
 import re
 from collections import Counter
 from collections.abc import Iterable, Mapping, Sequence
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, fields
 from datetime import date, timedelta
 from pathlib import Path
 from typing import Any, Literal
@@ -100,10 +100,27 @@ class DatedLandslide:
     citation: str
 
     def as_dict(self) -> dict[str, Any]:
-        """JSON-ready: dates as ISO strings."""
+        """The landslide as a plain record: built-in types only, JSON-ready.
+
+        This is the contract for code that must not know this class (another
+        library, a table, a file): :data:`RECORD_KEYS` are its keys, and a
+        release that removes or renames one is a breaking one. ``lon`` and
+        ``lat`` are degrees (WGS84) or ``None``; ``start`` and ``end`` are ISO
+        days (``"2020-10-03"``), equal unless ``precision`` is ``"interval"``;
+        ``time`` is ``"HH:MM"`` as written by the source, with no time zone, or
+        ``None``; ``interval_days`` says how wide the date is and
+        ``position_m`` how wide the point is, in metres, ``None`` when the
+        source does not state it. ``region``, ``province`` and
+        ``municipality`` are ISTAT codes
+        (:func:`ispra_idrogeo.sources.region_name` gives the name).
+        """
         out = asdict(self)
         out["start"], out["end"] = self.start.isoformat(), self.end.isoformat()
         return out
+
+
+#: The keys of :meth:`DatedLandslide.as_dict`, in order.
+RECORD_KEYS: tuple[str, ...] = tuple(f.name for f in fields(DatedLandslide))
 
 
 def parse_period(text: Any, today: date | None = None) -> tuple[date, date, str | None] | None:

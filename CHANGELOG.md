@@ -6,6 +6,40 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.14.0] - 2026-11-28
+
+### Added
+
+- `REGION_NAMES`, `region_name(cod_reg)` and `region_code(name)`: the twenty
+  regions by ISTAT code, both ways. `region_code` ignores case, spaces,
+  hyphens and apostrophes, so the file names of `REGIONS` work too.
+- `ispra_idrogeo.dated.RECORD_KEYS`: the keys of `DatedLandslide.as_dict()`,
+  now documented as the contract for code that must not know this library's
+  classes (a plain record: lon, lat, the day or interval, the precision of
+  the date and of the point). The module is in the API reference.
+- `iffi_areas(cod_reg)`: the areas with IFFI files of their own for some
+  ISTAT region codes; Trentino-Alto Adige (4) gives Bolzano and Trento.
+- `ispra_idrogeo.exposure`: `from_indicators(data)` reads the indicators of
+  a municipality into a typed `Exposure` (residents, residents in landslide
+  hazard P3+P4 and in flood scenario P2, buildings, businesses). Parsing
+  only.
+- `Reliability.thin` (also in `as_dict()`), `Reliability.judged` and
+  `Reliability.reading("it" | "en")`: whether the inventory is thin for the
+  hazard mapped, the figures that say so (a municipality is judged by its
+  province), and one sentence to put next to an IFFI figure.
+  `reliability.NOT_MEASURED_IT` is `NOT_MEASURED` in Italian; it moved from
+  `report`, where it still answers. The sentences are the ones Limen wrote
+  until now, but for one landslide the English says "1 landslide", not
+  "1 landslides".
+
+### Changed
+
+- `NOT_MEASURED` and `NOT_MEASURED_IT`: whether an event and an IFFI record
+  are the same landslide is still not measured, and the item now says that
+  `twins` is only a rule (at most one day and 1 km apart), not a check.
+- A test that no module imports `dpc_radar`, `rainfall_thresholds`,
+  `egms_client` or Limen: the library stands alone.
+
 ## [0.13.0] - 2026-11-28
 
 ### Added
