@@ -1,6 +1,6 @@
 [project]
 name = "ispra-idrogeo"
-version = "0.14.0"
+version = "0.15.0"
 description = "Downloads and API client for ISPRA IdroGEO: IFFI landslide inventory, hazard mosaics and events, with a persistent conditional-GET cache"
 readme = "README.md"
 keywords = ["ispra", "idrogeo", "iffi", "landslide", "frane", "hazard", "pai", "flood", "italy", "gis"]
@@ -60,6 +60,8 @@ build-backend = "uv_build"
 [dependency-groups]
 dev = [
     "ispra-idrogeo[geo,mcp,warehouse]",
+    "jsonschema>=4.23",
+    "types-jsonschema>=4.23",
     "mypy>=1.13",
     "pytest>=8.3",
     "pytest-asyncio>=0.24",

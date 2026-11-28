@@ -6,6 +6,31 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.15.0] - 2026-11-28
+
+### Added
+
+- `ispra_idrogeo.dated.instant_utc(landslide)`: the instant a dated landslide
+  stands for, in UTC, by the convention of every library of the family. A
+  time is read as Europe/Rome; with no time, the end of its day in Rome (an
+  interval: the end of its last day). Takes a `DatedLandslide` or its plain
+  record. `RECORD_KEYS` does not change.
+- `ispra_idrogeo.dated.twin_records(records)`: the rule of `twins` on plain
+  records of any catalogue: two records of different sources, dated to the
+  day, at most one day and 1 km apart.
+- `ispra_idrogeo.dated.as_record(landslide)` and `DatedLandslide.as_record()`:
+  a dated landslide as an event of the schema `opendata-record/v2`, the
+  shape shared by the libraries of the family (source and licence, the time
+  and how wide it is, the place and how wide it is, the codes as named
+  values). The tests validate it against a copy of the schema.
+- `make init` (download what Limen uses), `make demo` (the *Mappa dei dati*
+  in a container) and `make docker` (build the images).
+
+### Changed
+
+- Jupyter of `make notebooks` answers on port 8882, not 8888, so it does not
+  clash with the other libraries. `IDROGEO_JUPYTER_PORT` still changes it.
+
 ## [0.14.0] - 2026-11-28
 
 ### Added

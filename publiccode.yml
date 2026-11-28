@@ -5,7 +5,7 @@ name: ispra-idrogeo
 url: "https://github.com/agent-engineering-studio/ispra-idrogeo.git"
 landingURL: "https://agentengineering.it/ispra-idrogeo/"
 releaseDate: "2026-11-28"
-softwareVersion: "0.14.0"
+softwareVersion: "0.15.0"
 platforms: [web, linux, mac, windows]
 categories: [geographic-information-systems, data-visualization, data-analytics]
 usedBy: []

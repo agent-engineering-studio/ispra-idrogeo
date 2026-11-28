@@ -2,7 +2,7 @@ import io
 import json
 import math
 import zipfile
-from datetime import date
+from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Any
 
@@ -11,15 +11,20 @@ import pytest
 
 from ispra_idrogeo import IdroGEO, opendata
 from ispra_idrogeo.dated import (
+    END_OF_DAY,
     IFFI_FIELDS,
+    RECORD_KEYS,
     DatedLandslide,
+    as_record,
     dated_landslides,
     distance_m,
     from_event,
     from_iffi,
+    instant_utc,
     parse_period,
     select,
     summary,
+    twin_records,
     twins,
     utm32n_to_lonlat,
 )
@@ -234,6 +239,59 @@ def test_twins_are_the_same_landslide_in_both_sources() -> None:
     for bad in ({"max_distance_m": -1}, {"max_days": -1}):
         with pytest.raises(ValueError):
             twins(found, **bad)
+    # the same rule on plain records: the same pairs, whatever the classes
+    records = [d.as_dict() for d in found]
+    for options in ({}, {"max_distance_m": 500}, {"max_days": 0}):
+        plain = {frozenset((a["id"], b["id"])) for a, b in twin_records(records, **options)}
+        assert plain == {frozenset((a.id, b.id)) for a, b in twins(found, **options)}
+
+
+def test_twin_records_of_any_catalogue() -> None:
+    def record(source: str, uid: str, day: Any, lat: float, **more: Any) -> dict[str, Any]:
+        base = {"source": source, "id": uid, "lon": 12.0, "lat": lat, "start": day, "end": day}
+        return base | more
+
+    found = [
+        record("franeitalia", "F1", "2019-11-03", 44.0),
+        record("italica", "T1", "2019-11-03", 44.002),  # 220 m from F1
+        record("italica", "T2", "2019-11-04", 44.0005),  # 55 m from F1, the day after
+        record("franeitalia", "F2", "2019-11-03", 44.0021),  # 11 m from T1, same catalogue as F1
+        record("rer", "R1", date(2019, 11, 3), 44.05),  # dates work too; 5 km away
+        record("rer", "R2", "2019-11-01", 44.0, end="2019-11-30"),  # an interval
+        {"source": "rer", "id": "R3", "lon": None, "lat": None, "start": "2019-11-03"},
+        # interval_days wins over the two dates when a record has it
+        record("rer", "R4", "2019-11-03", 44.0, interval_days=30),
+    ]
+    pairs = twin_records(found)
+    # nearest first; in a pair, the one that came first in the list
+    assert [(a["id"], b["id"]) for a, b in pairs] == [("T1", "F2"), ("F1", "T2")]
+    assert pairs[0][0] is found[1]  # the records themselves, not copies
+    assert [(a["id"], b["id"]) for a, b in twin_records(found, max_days=0)] == [("T1", "F2")]
+    assert twin_records(found, max_distance_m=5) == []
+    assert twin_records(found[:1] + found[3:4]) == []  # one catalogue has no twins of its own
+    for bad in ({"max_distance_m": -1}, {"max_days": -1}):
+        with pytest.raises(ValueError):
+            twin_records(found, **bad)
+
+
+def test_the_instant_of_a_landslide() -> None:
+    # a time is the time in Rome: 14:30 in summer time is 12:30 UTC
+    timed = _dated(start=date(2020, 10, 3), end=date(2020, 10, 3), time="14:30", precision="hour")
+    assert instant_utc(timed) == datetime(2020, 10, 3, 12, 30, tzinfo=UTC)
+    assert instant_utc(timed.as_dict()) == instant_utc(timed)
+    # no time: the end of its day in Rome, 22:00 UTC in summer and 23:00 in winter
+    summer = _dated(start=date(2020, 10, 3), end=date(2020, 10, 3))
+    assert instant_utc(summer) == datetime(2020, 10, 3, 22, 0, tzinfo=UTC)
+    winter = {"start": "2020-12-27", "end": "2020-12-27", "time": None}
+    assert instant_utc(winter) == datetime(2020, 12, 27, 23, 0, tzinfo=UTC)
+    # an interval: the end of its last day
+    year = {"start": "1979-01-01", "end": "1979-12-31"}
+    assert instant_utc(year) == datetime(1979, 12, 31, 23, 0, tzinfo=UTC)
+    # the day the clocks go back has 25 hours: its end is still the next midnight in Rome
+    assert instant_utc({"start": "2020-10-25", "end": "2020-10-25"}) == datetime(
+        2020, 10, 25, 23, 0, tzinfo=UTC
+    )
+    assert instant_utc(summer).tzinfo is UTC
 
 
 def test_utm_matches_proj_across_italy() -> None:
@@ -307,3 +365,74 @@ async def test_dated_landslides_reads_both_sources(tmp_path: Path) -> None:
         )
         assert [d.id for d in recent] == ["E1"]
     await client.aclose()
+
+
+SCHEMA = json.loads(Path(__file__).with_name("opendata-record-v2.json").read_text("utf-8"))
+#: The three records egms-client wrote from real landslides with its own copy of the mapping.
+EXAMPLES = sorted(Path(__file__).with_name("records-v2").glob("ispra-idrogeo-landslide-*.json"))
+
+
+def _plain(record: dict[str, Any]) -> dict[str, Any]:
+    """The plain record (RECORD_KEYS) an opendata-record/v2 event was written from."""
+    source, uid = record["id"].split(":", 1)
+    when, values = record["time"], record["values"]
+    lon, lat = record["where"]["coordinates"] if record["where"] else (None, None)
+    return {
+        "source": source,
+        "id": uid,
+        "lon": lon,
+        "lat": lat,
+        "start": when["first"],
+        "end": when["last"],
+        "time": when.get("local_time"),
+        "precision": when["precision"],
+        "interval_days": when["days"],
+        "position_m": record["where_accuracy_m"],
+        "movement": values["movement"]["value"],
+        "region": values["region"]["value"],
+        "province": values["province"]["value"],
+        "municipality": values["municipality"]["value"],
+        "main_event": values["main_event"]["value"],
+        "citation": record["source"]["attribution"],
+    }
+
+
+def test_a_landslide_as_a_record_of_the_shared_schema() -> None:
+    import jsonschema
+
+    import ispra_idrogeo
+
+    validator = jsonschema.Draft202012Validator(
+        SCHEMA, format_checker=jsonschema.Draft202012Validator.FORMAT_CHECKER
+    )
+    assert len(EXAMPLES) == 3
+    for path in EXAMPLES:
+        theirs = json.loads(path.read_text("utf-8"))
+        row = _plain(theirs)
+        assert tuple(row) == RECORD_KEYS
+        ours = as_record(row)
+        validator.validate(ours)
+        # the same record, but for our version and the name of the region
+        assert ours["made_by"] == {"name": "ispra-idrogeo", "version": ispra_idrogeo.__version__}
+        assert ours["values"]["region"].pop("label")
+        assert {**ours, "made_by": theirs["made_by"]} == theirs
+    kinds = {json.loads(p.read_text("utf-8"))["time"]["precision"] for p in EXAMPLES}
+    assert kinds == {"hour", "day", "interval"}
+
+    # from the class, with no point and no area: nothing invented
+    bare = _dated(source="iffi", id="I9", position_m=None, region=None)
+    record = bare.as_record()
+    validator.validate(record)
+    assert record == as_record(bare.as_dict())
+    assert (record["where"], record["where_accuracy_m"], record["reliability"]) == (None,) * 3
+    assert record["values"]["region"] == {"value": None, "scheme": "ISTAT region code"}
+    assert record["time"]["convention"] == END_OF_DAY == "end of the day, Europe/Rome"
+    assert (
+        record["time"]["instant"] == "2020-01-01T23:00:00Z" and "local_time" not in record["time"]
+    )
+    timed = _dated(start=date(2020, 10, 3), end=date(2020, 10, 3), time="14:30", precision="hour")
+    record = timed.as_record()
+    validator.validate(record)
+    assert record["time"]["instant"] == "2020-10-03T12:30:00Z"
+    assert record["time"]["local_time"] == "14:30" and "convention" not in record["time"]
+    assert record["values"]["region"]["label"] == "Liguria"
