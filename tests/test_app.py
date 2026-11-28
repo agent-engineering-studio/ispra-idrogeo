@@ -289,3 +289,71 @@ async def test_the_dated_layer_does_not_hold_the_page(monkeypatch: pytest.Monkey
     assert [f["properties"]["id"] for f in found["features"]] == ["1"]  # its municipality only
     assert (await data.dated(7001))["features"] == found["features"] and len(calls) == 2  # kept
     await data.idrogeo.aclose()
+
+
+async def test_the_warehouse_is_tried_again_until_it_loads(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from app import data as module
+    from ispra_idrogeo import warehouse
+
+    seen: list[str] = []
+    data = Data(IdroGEO())
+
+    class Flaky:
+        failures = 2
+
+        def __init__(self, _path: object) -> None:
+            pass
+
+        def __enter__(self) -> "Flaky":
+            return self
+
+        def __exit__(self, *_: object) -> None:
+            pass
+
+        async def sync(self, _idrogeo: object, names: list[str]) -> None:
+            seen.append(data.state["warehouse"])
+            if Flaky.failures:
+                Flaky.failures -= 1
+                raise httpx.RemoteProtocolError("Server disconnected without sending a response.")
+
+    waits: list[float] = []
+
+    async def no_wait(seconds: float) -> None:
+        waits.append(seconds)
+
+    monkeypatch.setattr(warehouse, "Warehouse", Flaky)
+    monkeypatch.setattr("app.data.asyncio.sleep", no_wait)
+    monkeypatch.setattr(module, "RETRY_S", (30, 60))
+    await data.load_warehouse(("frane_piff",))
+    assert data.state == {"warehouse": "ready", "layers": {"frane_piff": "ready"}}
+    assert waits == [30, 60]  # two failures, two waits, the second one longer
+    assert seen == ["loading"] * 3
+    Flaky.failures = 3
+    waits.clear()
+    await data.load_warehouse(("frane_piff",))
+    assert waits == [30, 60, 60]  # the last wait repeats
+    await data.idrogeo.aclose()
+
+
+async def test_a_failure_says_when_the_next_try_is(monkeypatch: pytest.MonkeyPatch) -> None:
+    from ispra_idrogeo import warehouse
+
+    data = Data(IdroGEO())
+    states: list[str] = []
+
+    class Broken:
+        def __init__(self, _path: object) -> None:
+            raise OSError("disk full")
+
+    async def stop(_seconds: float) -> None:
+        states.append(data.state["warehouse"])
+        raise asyncio.CancelledError
+
+    monkeypatch.setattr(warehouse, "Warehouse", Broken)
+    monkeypatch.setattr("app.data.asyncio.sleep", stop)
+    with pytest.raises(asyncio.CancelledError):
+        await data.load_warehouse(("frane_piff",))
+    assert states == ["failed: disk full (nuovo tentativo tra 30 s)"]
+    await data.idrogeo.aclose()
