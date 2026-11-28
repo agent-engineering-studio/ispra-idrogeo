@@ -1,3 +1,4 @@
+import asyncio
 from typing import Any
 
 import httpx
@@ -235,4 +236,56 @@ async def test_layers_wait_for_the_warehouse() -> None:
     data = Data(IdroGEO())
     with pytest.raises(UnavailableError, match="not started"):
         await data.landslides(65135)
+    await data.idrogeo.aclose()
+
+
+async def test_the_dated_layer_does_not_hold_the_page(monkeypatch: pytest.MonkeyPatch) -> None:
+    from app import data as module
+
+    arrived = asyncio.Event()
+    calls: list[dict[str, Any]] = []
+    here = from_iffi(
+        {
+            "id_frana": "1",
+            "data_certa": "2019-11-12",
+            "regione": 7,
+            "comune": 7001,
+            "point": [9.0, 44.4],
+        }
+    )
+    other = from_iffi(  # another municipality
+        {
+            "id_frana": "2",
+            "data_certa": "2019-11-12",
+            "regione": 7,
+            "comune": 7002,
+            "point": [9.0, 44.4],
+        }
+    )
+
+    async def slow(_idrogeo: IdroGEO, **options: Any) -> list[Any]:
+        calls.append(options)
+        await arrived.wait()
+        if len(calls) == 1:
+            raise httpx.ReadTimeout("")
+        return [here, other]
+
+    monkeypatch.setattr(module, "dated_landslides", slow)
+    monkeypatch.setattr(module, "DATED_WAIT_S", 0.05)
+    data = Data(IdroGEO())
+    # IdroGEO is slow: the page hears "still loading", the reading goes on
+    with pytest.raises(UnavailableError, match="ancora in arrivo"):
+        await data.dated(7001)
+    with pytest.raises(UnavailableError):
+        await data.dated(7001)
+    assert len(calls) == 1  # one reading for both requests
+    assert calls[0] == {}  # the whole of Italy, shared by every region
+    # it fails: the request that sees it says so, and the next one tries again
+    arrived.set()
+    with pytest.raises(httpx.ReadTimeout):
+        await data.dated(7001)
+    found = await data.dated(7001)
+    assert len(calls) == 2
+    assert [f["properties"]["id"] for f in found["features"]] == ["1"]  # its municipality only
+    assert (await data.dated(7001))["features"] == found["features"] and len(calls) == 2  # kept
     await data.idrogeo.aclose()

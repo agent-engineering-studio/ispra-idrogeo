@@ -6,6 +6,15 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- *Mappa dei dati*: the dated landslides no longer hold the page when IdroGEO
+  is slow. One reading of all of Italy, shared by every request and kept for
+  an hour; a request waits at most 20 seconds, then hears "non ancora
+  disponibile" (503) while the reading goes on. Before, each region read the
+  whole inventory again, after asking IdroGEO for the municipality's panel,
+  with no limit: on 28 November 2026 a request waited more than 280 seconds.
+
 ## [0.16.0] - 2026-11-28
 
 ### Added

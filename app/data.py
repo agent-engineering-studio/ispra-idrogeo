@@ -64,6 +64,10 @@ CITATIONS = {
     "boundaries": "ISTAT, confini comunali 2019, dal servizio WMS di IdroGEO",
 }
 SARNO = (40.829, 14.617)
+#: How long a request waits for the dated landslides before the page says they are
+#: still loading. Reading them all from IdroGEO takes seconds on a good day and
+#: minutes on a bad one; the reading goes on, and the next request gets it.
+DATED_WAIT_S = 20.0
 
 
 class Cache:
@@ -187,6 +191,7 @@ class Data:
         self._day = Cache(24 * 3600)
         self._hour = Cache(3600)
         self._reader: Any = None
+        self._dated: asyncio.Task[list[DatedLandslide]] | None = None
         self._reading = threading.Lock()  # one DuckDB connection, one query at a time
 
     # the warehouse, loaded once in the background
@@ -303,13 +308,27 @@ class Data:
         return {"type": "FeatureCollection", "features": features, "truncated": len(rows) >= 10_000}
 
     async def dated(self, code: int) -> dict[str, Any]:
-        """The dated landslides of a municipality, with their precision."""
-        region = (await self.panel(code))["region"]
+        """The dated landslides of a municipality, with their precision.
+
+        All of Italy is read once an hour, in one reading shared by every
+        request and every region. A request waits at most :data:`DATED_WAIT_S`
+        seconds: past that it raises :class:`UnavailableError` (the page says
+        "still loading") and the reading goes on for the next one. A reading
+        that failed is tried again by the next request. Nothing else is asked
+        of IdroGEO first: the landslides carry their municipality.
+        """
 
         async def make() -> list[DatedLandslide]:
-            return await dated_landslides(self.idrogeo, region=region)
+            return await dated_landslides(self.idrogeo)
 
-        found: list[DatedLandslide] = await self._hour.get(("dated", region), make)
+        if self._dated is None or self._dated.done():
+            self._dated = asyncio.create_task(self._hour.get("dated", make))
+        try:
+            found = await asyncio.wait_for(asyncio.shield(self._dated), DATED_WAIT_S)
+        except TimeoutError:
+            raise UnavailableError(
+                "le frane datate sono ancora in arrivo da IdroGEO: riprova tra poco"
+            ) from None
         return {"type": "FeatureCollection", "features": dated_features(found, code)}
 
     async def contract(self) -> dict[str, Any]:
