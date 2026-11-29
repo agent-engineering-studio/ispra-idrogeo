@@ -58,11 +58,9 @@ code that must not import this package's classes.
 
 ::: ispra_idrogeo.geo
 
-## The MCP server (extra `[mcp]`)
+## Answers for assistants
 
-::: ispra_idrogeo.mcp_server
-    options:
-      members: [server, main]
+::: ispra_idrogeo.facts
 
 ## Low level: requests, parsers, cache
 

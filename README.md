@@ -44,7 +44,7 @@ flowchart LR
     L --> Y["🧑‍💻 Your work<br/>notebooks · GIS · SQL"]
     L --> M["🗺️ Mappa dei dati<br/>a page for a town's site"]
     L --> R["📝 Reports and digests<br/>idrogeo report · idrogeo digest"]
-    L --> A["🤖 AI agents<br/>idrogeo-mcp, sources and checked numbers"]
+    L --> A["🤖 AI agents<br/>answers with sources, checked numbers"]
     L --> X["🛰️ Limen<br/>joins it with rain and thresholds"]
 ```
 
@@ -71,7 +71,7 @@ flowchart LR
 | turn codes into words | [Translate the codes](#translate-the-codes) |
 | put API rows on a map | [API rows on a map](#api-rows-on-a-map) |
 | work offline, in SQL | [A local warehouse](#offline-many-places-at-once-your-own-sql-a-local-warehouse) |
-| give the data to an AI agent | [The MCP server](#for-ai-agents-the-mcp-server) |
+| give the data to an AI agent | [Answers with their source](#for-ai-agents-answers-with-their-source) |
 | know where AI helps, and use my Anthropic key | [AI: where it helps](#ai-where-it-helps) |
 | check that everything works | [Test notebook](#example-notebooks) · [Known cases](#known-cases) |
 | credit the data correctly | [Data licence and credits](#data-licence-and-credits) |
@@ -164,7 +164,7 @@ Some of what is in there, straight from the API:
 | 📝 | **A report on a town** | `idrogeo report Sarno`: a page in Italian with hazard, exposure, landslides, trust and sources, from a template; every number checked against the data. |
 | 📰 | **What changed** | `idrogeo digest`: the files, landslide records and events changed since the last digest, by region. |
 | 🗺️ | **A map for a town's site** | The *Mappa dei dati*: hazard, landslides, exposure and trust for one town, in Italian, in Docker. |
-| 🤖 | **For AI agents** | `idrogeo-mcp`: the same data as tools, each with its output schema; every answer names its source and licence, and `check_answer` finds invented numbers and numbers said of the wrong thing. |
+| 🤖 | **For AI agents** | `ispra_idrogeo.facts`: one call per question, each answer with its source and licence, `ANSWER_RULES` for the model, and `check_answer` to find invented numbers and numbers said of the wrong thing. |
 | ✅ | **Checked** | 100% test coverage, known cases and a faithfulness benchmark replayed in CI, the live service tested every day. |
 
 One dependency for the core: [`httpx`](https://www.python-httpx.org/).
@@ -486,10 +486,9 @@ You need Docker and `make`. Nothing else: the images install Python and the
 library for you.
 
 ```bash
-make start                             # build every image and start everything: MCP, map, Jupyter
+make start                             # build every image and start everything: map, Jupyter
 make stop                              # stop everything (downloads stay in $DATA_ROOT/ispra-idrogeo)
-make up                                # the MCP server, on http://localhost:8767/mcp
-make health                            # {"status":"ok",…}
+make app-up                            # the Mappa dei dati, on http://localhost:3002
 make cli ARGS="hazard 40.829 14.617"   # any idrogeo command: P4, Sarno, 12.3°
 make notebooks                         # Jupyter on http://localhost:8882/lab?token=idrogeo
 make docker-test-notebooks             # run the test notebook inside a container
@@ -500,7 +499,7 @@ make help                              # every command
 ```
 
 **Unique names.** Every container, image and network starts with
-`NAME` (by default `ispra-idrogeo`): `ispra-idrogeo-mcp`,
+`NAME` (by default `ispra-idrogeo`): `ispra-idrogeo-app`,
 `ispra-idrogeo-notebooks`.
 
 **The data** lives on this computer in `$DATA_ROOT/ispra-idrogeo` (set
@@ -512,7 +511,7 @@ clashes with another one on the same computer. To run a second copy, give it
 another name and other ports:
 
 ```bash
-make up NAME=idrogeo-dev IDROGEO_MCP_PORT=8768   # idrogeo-dev-mcp on port 8768
+make app-up NAME=idrogeo-dev IDROGEO_APP_PORT=3003   # idrogeo-dev-app on port 3003
 make down NAME=idrogeo-dev
 ```
 
@@ -686,8 +685,8 @@ async with IdroGEO() as idrogeo:
 
 Nothing is downloaded. With `state`, the previous answers are kept in a JSON
 file, and `changed` says which files ISPRA changed since then (the first
-time it is `None`). A nightly job can run it and download only those; the
-MCP tool `data_freshness` tells an agent how recent the data behind an
+time it is `None`). A nightly job can run it and download only those;
+`facts.data_freshness` tells an agent how recent the data behind an
 answer is. The IFFI files are rebuilt every day, the mosaics every few
 years.
 
@@ -1000,7 +999,7 @@ Each answer has the landslides and their density per km², the share with any
 date and with a date **to the day**, the landslides dated to the day since
 2018 (IFFI, and events with how many points are known to 1 km), the share of
 records **edited since 2021**, `notes` in plain words, and `not_measured`.
-The MCP tool `data_reliability` gives the same to an AI agent.
+`facts.data_reliability` gives the same to an AI agent, with its source.
 
 It also has the **landslides per km² of land in landslide hazard P3+P4**
 (`landslides_per_hazard_km2`) and that figure as a share of Italy's
@@ -1226,7 +1225,7 @@ Terme 213, Trivento 921), the points agree with `hazard_at` (Sarno P4, Venice
 flood P3), and the flood areas add up to 16,283, 30,271 and 42,460 km² for P3,
 P2 and P1, against the API's 16,224, 30,196 and 42,376 km².
 
-`Warehouse(read_only=True)` opens the file for readers (the MCP server, a
+`Warehouse(read_only=True)` opens the file for readers (a tool server, a
 notebook, `idrogeo sql`) and switches off DuckDB's access to files, URLs and
 other databases, so SQL written by someone else, or by an agent, reads the
 tables and nothing more. DuckDB downloads its `spatial` extension the first
@@ -1247,109 +1246,71 @@ bibliography (`bibliografie`), institutions (`istituzioni`), professional
 bodies (`ordini`) and funding sources (`finanziamenti`). Ten answers by
 default; `limit` asks for more. Also `idrogeo lookup formazioni argille`.
 
-### For AI agents: the MCP server
+### For AI agents: answers with their source
 
-<!-- --8<-- [start:mcp] -->
+<!-- --8<-- [start:facts] -->
 
-```bash
-pip install "ispra-idrogeo[mcp]"
+`ispra_idrogeo.facts` turns each question an assistant asks into one call:
+the same figures as above, with the codes decoded, long lists cut at `limit`
+rows and the source in every answer. The library has no tool server of its
+own: whoever builds an assistant, or a tool server, exposes these functions
+as tools under their own names and gives the model `ANSWER_RULES` as its
+instructions.
+
+```python
+from ispra_idrogeo import ANSWER_RULES, IdroGEO, facts
+
+async with IdroGEO() as idrogeo:
+    sarno = await facts.find_area(idrogeo, "Sarno")  # accents and case ignored
+    code = sarno["results"][0]["code"]
+    risk = await facts.area_risk(idrogeo, "comuni", code)
+    draft = f"In Sarno {risk['popfr_p3p4']:,} residents live in landslide hazard P3+P4."
+    facts.check_answer(draft, risk)  # {'unmatched': [], 'misquoted': [], 'ok': True}
 ```
 
-`idrogeo-mcp` is an [MCP](https://modelcontextprotocol.io) server, so Claude
-Desktop, an IDE or your own agent can answer questions like *"how many people
-live in high landslide hazard areas in Sarno, and is anyone monitoring the
-landslides there?"* or *"is this address in a flood zone?"*. For Claude Desktop, add it to
-`claude_desktop_config.json`:
-
-```json
-{
-  "mcpServers": {
-    "idrogeo": { "command": "idrogeo-mcp" }
-  }
-}
-```
-
-As an always-on service, for an agent that talks HTTP (for example
-[mcp-geo-server](https://github.com/agent-engineering-studio/mcp-geo-server)'s
-chat and map), serve it over streamable HTTP at `/mcp`:
-
-```bash
-idrogeo-mcp --transport streamable-http --host 0.0.0.0 --port 8767
-```
-
-Every option also reads an environment variable, so a compose file needs no
-command line, and `GET /health` answers `{"status": "ok"}`:
-
-```yaml
-services:
-  idrogeo-mcp:
-    image: ghcr.io/astral-sh/uv:python3.12-bookworm-slim
-    command: uvx --from "ispra-idrogeo[mcp]>=0.6" idrogeo-mcp
-    environment:
-      IDROGEO_MCP_TRANSPORT: streamable-http
-      IDROGEO_MCP_HOST: 0.0.0.0
-      IDROGEO_MCP_PORT: "8767"
-      DATA_ROOT: /data  # download_dataset writes to /data/ispra-idrogeo
-    volumes:
-      - ${DATA_ROOT:-./data}/ispra-idrogeo:/data/ispra-idrogeo
-    healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8767/health')"]
-```
-
-On `127.0.0.1` the SDK refuses requests with a foreign `Host` header (DNS
-rebinding protection); on `0.0.0.0` it does not, unless you list the names
-clients use: `IDROGEO_MCP_ALLOWED_HOSTS=idrogeo-mcp:*,localhost:*`.
-
-| Tool | What the agent gets |
+| Function | What the assistant gets |
 |---|---|
-| `hazard_at` | Landslide and flood hazard, municipality and slope of a point |
-| `landslides_near` | The landslides around a point, nearest first |
-| `find_area` | The ISTAT code of a region, province or municipality from its name |
-| `area_risk` | Hazard and exposure: residents, buildings, heritage per hazard class |
-| `area_landslides` | IFFI counts by type of movement, events, monitoring |
-| `landslide` | One landslide in full, codes decoded |
-| `search_landslides` / `search_events` | Landslides by type and activity; events by area and date |
-| `monitoring_sites` / `webcams` | Who is watching, with which instruments |
-| `rank_areas` | The top (or bottom) regions, provinces or municipalities by any indicator, optionally inside a region or province |
-| `compare_areas` | Up to 20 areas side by side, so the agent does not do arithmetic in its head |
-| `code_list` | Any code list, in four languages |
-| `download_dataset` | A layer downloaded (only if changed) to the local folder |
-| `warehouse_schema` / `warehouse_sql` | The tables of the [local warehouse](#offline-many-places-at-once-your-own-sql-a-local-warehouse), and one read-only SQL query on them |
-| `data_reliability` | How far IFFI counts and dates can be trusted in an area, with what is not measured |
-| `data_freshness` | When ISPRA last changed each published file, and how many days ago |
-| `check_answer` | The numbers of a draft answer that no tool returned (`unmatched`) or that are said of the wrong indicator (`misquoted`): the agent checks itself before answering |
+| `hazard_at(idrogeo, lat, lon)` | Landslide and flood hazard, municipality and slope of a point |
+| `landslides_near(idrogeo, lat, lon, radius_m=500)` | The landslides around a point, nearest first |
+| `find_area(idrogeo, name, level="comuni")` | The ISTAT code of a region, province or municipality from its name |
+| `area_risk(idrogeo, level, code)` | Hazard and exposure: residents, buildings, heritage per hazard class |
+| `area_landslides(idrogeo, level, code)` | IFFI counts by type of movement, events, monitoring |
+| `landslide_record(idrogeo, id_frana)` | One landslide in full, codes decoded, geometry left out |
+| `search_landslides(idrogeo, ...)` / `search_events(idrogeo, ...)` | Landslides by type and activity; events by area and date |
+| `monitoring_sites(idrogeo, ...)` / `webcams(idrogeo, region)` | Who is watching, with which instruments |
+| `rank_areas(idrogeo, indicator, level)` | The top (or bottom) regions, provinces or municipalities by any indicator, optionally inside a region or province |
+| `compare_areas(idrogeo, level, codes)` | Up to 20 areas side by side, so the model does not do arithmetic in its head |
+| `code_list(idrogeo, name, lang="en")` | Any code list, in four languages |
+| `download_dataset(idrogeo, dataset, area)` | A layer downloaded (only if changed); its local path |
+| `warehouse_schema()` / `warehouse_sql(sql)` | The tables of the [local warehouse](#offline-many-places-at-once-your-own-sql-a-local-warehouse), and one read-only SQL query on them |
+| `data_reliability(level, code)` | How far IFFI counts and dates can be trusted in an area, with what is not measured |
+| `data_freshness(idrogeo)` | When ISPRA last changed each published file, and how many days ago |
+| `check_answer(text, facts, question)` | The numbers of a draft answer that no result backs (`unmatched`) or that are said of the wrong indicator (`misquoted`) |
 
+Also `INDICATOR_GUIDE` (what `popfrp3p4p`, `pop_idr_p2` and the other
+indicator keys mean), `dataset_catalogue()` (the layers, mosaics and area
+names `download_dataset` accepts), and two ready requests,
+`area_profile_prompt(place)` and `recent_events_prompt(place, since)`.
 Names are matched without accents or apostrophes (`forli` finds *Forlì*),
-and a name that matches nothing comes back with "did you mean" suggestions.
-
-| Resource | What it holds |
-|---|---|
-| `idrogeo://indicators` | What `popfrp3p4p`, `pop_idr_p2` and the other indicator keys mean |
-| `idrogeo://datasets` | The layers, mosaics and area names `download_dataset` accepts |
-| `idrogeo://codes/{name}` | One code list, in English |
-
-Two prompts, `area_profile` and `recent_events`, give a client ready-made
-questions ("a risk profile of Sarno", "landslide events in Liguria since
-October") that use the tools the right way and credit the source.
+and a name that matches nothing raises a `ValueError` with "did you mean"
+suggestions.
 
 Every answer carries `source` (the citation and licence ISPRA asks for:
 CC BY-SA 4.0 for IFFI and the events, CC BY 4.0 for the risk indicators)
 and `retrieved_at` (UTC). Lists come as `{"results": […], "count": n,
-"source": …, "retrieved_at": …}`. The instructions ask the agent to take
-every number from a tool, to cite the source, and to call `check_answer`
-before every answer with a number, even one. `check_answer` returns
-`unmatched` (numbers no tool returned) and `misquoted` (real numbers said of
-the wrong indicator). Every tool publishes an output schema (`outputSchema`):
-the keys named there are stable, and the API's own fields come along.
+"source": …, "retrieved_at": …}`; the shapes are the TypedDicts of
+`ispra_idrogeo.outputs`, usable as output schemas. `ANSWER_RULES` asks the
+model to take every number from a result, to cite the source, and to call
+`check_answer` before every answer with a number, even one.
 
-Every tool but `download_dataset` only reads. Searches stop at `limit` rows
-(100 by default, 1,000 at most), so an agent never receives 700,000
-landslides at once, and IdroGEO's refusals come back as readable errors.
-`rank_areas` keeps the summaries it reads on disk for 30 days: the first
-national ranking of municipalities asks IdroGEO 7,899 times (a few minutes),
-a region's ranking a few hundred.
+Searches stop at `limit` rows (100 by default, 1,000 at most), so an
+assistant never receives 700,000 landslides at once; bad arguments raise
+`ValueError` and IdroGEO's refusals `IdrogeoError`, both with a readable
+message. `rank_areas` keeps the summaries it reads on disk for 30 days: the
+first national ranking of municipalities asks IdroGEO 7,899 times (a few
+minutes), a region's ranking a few hundred.
 
-<!-- --8<-- [end:mcp] -->
+<!-- --8<-- [end:facts] -->
 
 ### Bring your own HTTP client
 
@@ -1396,7 +1357,7 @@ service and keep their outputs.
 
 | Notebook | What it does |
 |---|---|
-| **00 · Test the library** | Uses every feature once and checks the answer: downloads, the 304, events, risk figures, searches, hazard at a point, landslides nearby, monitoring, GeoDataFrames, the warehouse, the MCP server. Ends with a table of ✅ and ❌. |
+| **00 · Test the library** | Uses every feature once and checks the answer: downloads, the 304, events, risk figures, searches, hazard at a point, landslides nearby, monitoring, GeoDataFrames, the warehouse, the answers for assistants. Ends with a table of ✅ and ❌. |
 | **01 · A town and its landslides** | Sarno, from its exposure figures to a map of its debris flows. |
 | **02 · Italy in numbers** | Who lives in hazard areas, municipality by municipality. |
 | **03 · What changed** | Following the inventory day by day. |
@@ -1433,12 +1394,11 @@ up a number, a date or a place. And nothing here is an alert.
 
 | Piece | What it does | Needs an Anthropic key? |
 |---|---|---|
-| [`idrogeo-mcp`](#for-ai-agents-the-mcp-server) | Gives the data to any AI agent as 19 tools: hazard at a point, nearby landslides, risk figures, rankings, searches, SQL on the warehouse, and `check_answer`. Every answer carries its source, licence and time | No: the agent brings its own model (Claude Desktop, Claude Code, your app) |
+| [`ispra_idrogeo.facts`](#for-ai-agents-answers-with-their-source) | One call per question, ready to expose as a tool: hazard at a point, nearby landslides, risk figures, rankings, searches, SQL on the warehouse, and `check_answer`, with `ANSWER_RULES` for the model. Every answer carries its source, licence and time | No: the assistant brings its own model |
 | [`llms.txt`](https://agentengineering.it/ispra-idrogeo/llms.txt), [`llms-full.txt`](https://agentengineering.it/ispra-idrogeo/llms-full.txt), [`SKILL.md`](https://github.com/agent-engineering-studio/ispra-idrogeo/blob/main/skills/ispra-idrogeo/SKILL.md) | A short guide, the whole documentation in one file, and an agent skill for coding assistants, with the traps | No |
-| [`check_text`, `check_claims`](#check-a-text-for-invented-numbers) | Find the numbers of a text that match no figure of the data, or that are said of the wrong indicator. Also `idrogeo check` and the MCP tool `check_answer`; scored on 18 hand-labeled answers in CI | No |
+| [`check_text`, `check_claims`](#check-a-text-for-invented-numbers) | Find the numbers of a text that match no figure of the data, or that are said of the wrong indicator. Also `idrogeo check` and `facts.check_answer`; scored on 18 hand-labeled answers in CI | No |
 | [`idrogeo report`](#a-report-for-one-municipality) | A page in Italian on one municipality, from a template, every number checked | No; `--summary` adds a model's summary, checked too |
 | [`idrogeo digest`](#a-digest-of-what-changed) | What changed in IdroGEO since the last digest, in a few lines | No |
-| [`evals/`](https://github.com/agent-engineering-studio/ispra-idrogeo/tree/main/evals) | Measures whether Claude, connected to `idrogeo-mcp`, answers 31 real questions right. The true answers are computed from the live data on every run | **Yes** (paid calls) |
 
 ### Where it can help
 
@@ -1538,31 +1498,18 @@ back, the command stops and writes nothing.
 
 ### Use your Anthropic key
 
-Only the agent eval calls a model, and only when you run it.
+Only `idrogeo report --summary` calls a model, and only when you run it.
 
 1. Get a key on [console.anthropic.com](https://console.anthropic.com/).
 2. Copy `.env.example` to `.env` and write the key after
-   `ANTHROPIC_API_KEY=`, without quotes.
-3. Run a pilot of 5 questions, then all 31:
-
-```bash
-make eval ARGS="--limit 5"                           # a pilot (estimated $0.30–0.50)
-make eval                                            # all 31 (claude-sonnet-5-5, effort medium)
-make eval ARGS="--model claude-opus-5-5 --variant opus"   # another model, results kept apart
-```
-
-`make` reads the key from `.env` (or from your shell, or from `--api-key`).
-The results go to `.claude/hillclimb/agent-mcp/<variant>/`, and `report.md`
-gives the share of right answers by kind of question, the cost and the time.
-A stopped run resumes where it stopped.
+   `ANTHROPIC_API_KEY=`, without quotes, or export it in your shell.
+3. `pip install 'ispra-idrogeo[ai]'`, then `idrogeo report Sarno --summary`.
 
 Keep the key safe:
 
 - `.env` is in `.gitignore`: git never commits it. Never put the key in
   `.env.example`, which is committed.
-- The MCP server and the containers never read the key. Only `make eval`
-  and `idrogeo report --summary` use it, and only from your shell or `.env`
-  through `make`.
+- The rest of the library and the containers never read the key.
 - If a key leaks, revoke it on the console and make a new one.
 
 ### What was planned, and is done
@@ -1576,9 +1523,8 @@ The roadmap of phase 5
 - ✅ Who said what: `check_claims`, in `check_answer` and `idrogeo check`.
 - ✅ A faithfulness benchmark, free and offline in CI
   (`python -m benchmarks.faithful`).
-- ✅ `check_answer` before every answer with numbers: stronger instructions,
-  and the eval counts it ("checks its answer: x/y").
-- ✅ Typed outputs: every MCP tool publishes its output schema.
+- ✅ `check_answer` before every answer with numbers, in `ANSWER_RULES`.
+- ✅ Typed outputs: every answer has its TypedDict in `ispra_idrogeo.outputs`.
 - ✅ Area reports (`idrogeo report`) and change digests (`idrogeo digest`).
 - ✅ An agent skill (`SKILL.md`) and `llms-full.txt`.
 
@@ -1751,7 +1697,7 @@ give the known answer, and a recorded gap (Melito) to watch for.
 | `.hazard_at(lat, lon)` / `.landslides_near(lat, lon, radius_m)` / `.landslides_in(...)` | The same questions as the client's, answered offline. |
 | `.download` / `.fetch(..., progress=callback)` | `callback(done, total)` after each chunk, for your own progress bar. |
 | `ispra_idrogeo.watch.changes(idrogeo, kind, mark)` | One round of `idrogeo watch`: what changed since a `Mark`. |
-| `idrogeo-mcp` | An MCP server with the same data as 19 tools, 3 resources and 2 prompts (extra `[mcp]`). |
+| `ispra_idrogeo.facts` | The same data as one call per question, each answer with its source; `ANSWER_RULES`, `INDICATOR_GUIDE`, `check_answer`. |
 | `idrogeo <command>` | The same from the shell: `fetch`, `summary`, `municipalities`, `landslides`, `events`, `sites`, `webcams`, `landslide`, `labels`, `dictionaries`, `lookup`, `hazard`, `near`, `watch`, `sync`, `sql`, `check`, `dated`, `reliability`, `freshness`, `report`, `digest`. |
 
 Lower level, for your own HTTP layer: `summary_path`, `search_params`,
@@ -1820,8 +1766,7 @@ page has the longer analysis, AI features included.
 | Idea | Why it matters | Good for |
 |---|---|---|
 | 📏 **How far to trust the data**: date, position and completeness of IFFI, region by region ([#11](https://github.com/agent-engineering-studio/ispra-idrogeo/issues/11)) | Rainfall thresholds can only be checked on landslides with a date | intermediate |
-| 🧠 **An agent evaluation suite**: questions with checked answers, run against `idrogeo-mcp` | Tool descriptions are prompts: test them like code | intermediate, AI users |
-| 🧩 **A GeoServer bootstrap** that publishes the downloads, for [mcp-geo-server](https://github.com/agent-engineering-studio/mcp-geo-server) | From open data to a live map server in one command | advanced |
+| 🧩 **A GeoServer bootstrap** that publishes the downloads, for a map server of your own | From open data to a live map server in one command | advanced |
 | 📚 **Tutorials on the [documentation site](https://agentengineering.it/ispra-idrogeo/)** | Search and API reference are there; step-by-step guides are not yet | anyone |
 
 Found something odd in IdroGEO? That is a contribution too: open an issue

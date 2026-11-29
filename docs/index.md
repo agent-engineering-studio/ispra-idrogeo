@@ -37,7 +37,7 @@ async with IdroGEO() as idrogeo:
 
 -   :material-robot: **[AI agents](ai-agents.md)**
 
-    `idrogeo-mcp`: the data as tools, with sources and a check of every number. Reports and digests too.
+    `ispra_idrogeo.facts`: one call per question, with sources and a check of every number. Reports and digests too.
 
 -   :material-check-decagram: **[How it works](how-it-works.md)**
 
@@ -48,8 +48,8 @@ async with IdroGEO() as idrogeo:
 ```bash
 pip install ispra-idrogeo            # downloads, API, the idrogeo command
 pip install "ispra-idrogeo[geo]"     # + GeoDataFrames and GeoParquet
-pip install "ispra-idrogeo[mcp]"     # + the MCP server for AI agents
-make start                           # or everything in Docker: MCP, map, Jupyter
+pip install "ispra-idrogeo[warehouse]"  # + a local DuckDB copy, SQL, offline
+make start                           # or everything in Docker: map, Jupyter
 ```
 
 ## What is IdroGEO, in 30 seconds

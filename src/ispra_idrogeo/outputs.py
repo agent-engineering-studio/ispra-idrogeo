@@ -1,4 +1,4 @@
-"""The shapes of the MCP tools' answers, published as output schemas.
+"""The shapes of the answers of :mod:`ispra_idrogeo.facts`, usable as output schemas.
 
 Every answer carries ``source`` (citation and licence) and ``retrieved_at``
 (UTC). A list comes wrapped as ``results`` with its ``count``. The keys named
@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from typing import Any, NotRequired, TypedDict
 
-#: Read by pydantic (and so by the MCP server): keep the keys not named here.
+#: Read by pydantic (and so by a tool server built on facts): keep the keys not named here.
 _OPEN = {"extra": "allow"}
 
 

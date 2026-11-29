@@ -4,8 +4,8 @@ publiccodeYmlVersion: "0"
 name: ispra-idrogeo
 url: "https://github.com/agent-engineering-studio/ispra-idrogeo.git"
 landingURL: "https://agentengineering.it/ispra-idrogeo/"
-releaseDate: "2026-11-28"
-softwareVersion: "0.16.0"
+releaseDate: "2026-11-29"
+softwareVersion: "0.17.0"
 platforms: [web, linux, mac, windows]
 categories: [geographic-information-systems, data-visualization, data-analytics]
 usedBy: []
@@ -22,7 +22,7 @@ description:
       idrogeologico: l'Inventario dei Fenomeni Franosi in Italia (IFFI), le mosaicature nazionali
       delle aree a pericolosità da frana e da alluvione dei Piani di Assetto Idrogeologico, gli
       eventi franosi datati e gli indicatori di rischio di Regioni, Province e Comuni. È una
-      libreria Python con riga di comando e server MCP, e una pagina web pronta per il sito di un
+      libreria Python con riga di comando e risposte con la fonte per gli assistenti, e una pagina web pronta per il sito di un
       ente: la «Mappa dei dati su frane e pericolo», che si apre su un Comune e mostra le aree a
       pericolo frana della mappa PAI 2024, il pericolo alluvione, le frane censite e quelle datate
       con la precisione della data e del punto, le persone e i beni esposti, una classe di
@@ -39,7 +39,7 @@ description:
       - Quanto fidarsi dei dati IFFI in ogni Comune, e cosa non è misurato
       - Fonte, licenza e data di ogni dato; scarico in CSV e GeoJSON
       - Scheda del Comune in italiano (idrogeo report), con ogni numero verificato sui dati
-      - Libreria Python, riga di comando e server MCP per gli assistenti, con il controllo dei numeri
+      - Libreria Python e riga di comando, con risposte per gli assistenti e il controllo dei numeri
     screenshots:
       - docs/images/mappa-sarno.jpg
   en:
@@ -48,7 +48,7 @@ description:
       ispra-idrogeo reads the open data of IdroGEO, ISPRA's platform on landslides and floods: the
       Italian landslide inventory (IFFI), the national mosaics of the landslide and flood hazard
       areas of the basin plans (PAI), dated landslide events, and the risk indicators of regions,
-      provinces and municipalities. It is a Python library with a command line and an MCP server,
+      provinces and municipalities. It is a Python library with a command line and answers with their source for assistants,
       and a web page ready for the site of a public body: the "Mappa dei dati su frane e
       pericolo", which opens on a municipality and shows the landslide hazard areas of the 2024
       PAI mosaic, flood hazard, the mapped and the dated landslides with how precise their date
@@ -66,7 +66,7 @@ description:
       - How far IFFI data can be trusted in each municipality, and what is not measured
       - Source, licence and date of every figure; CSV and GeoJSON downloads
       - A report on one municipality in Italian (idrogeo report), every number checked against the data
-      - Python library, command line and MCP server for assistants, with a check of the numbers
+      - Python library and command line, with answers for assistants and a check of the numbers
     screenshots:
       - docs/images/mappa-sarno.jpg
 organisation:

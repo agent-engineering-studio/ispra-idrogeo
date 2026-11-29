@@ -4,7 +4,37 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.17.0] - 2026-11-29
+
+### Removed
+
+- The MCP server `idrogeo-mcp` (`ispra_idrogeo.mcp_server`), its `mcp`
+  extra, its container service, `make up` / `make health` / `make shell`,
+  and the agent eval built on it (`evals/`, the `evals` group, `make eval`).
+  The library handles data only; a tool server lives elsewhere and calls the
+  functions below. **Breaking**: `pip install "ispra-idrogeo[mcp]"` and the
+  `idrogeo-mcp` command are gone.
+
+### Added
+
+- `ispra_idrogeo.facts`: every tool of the removed server as a typed public
+  function, each answer with `source` and `retrieved_at`: `find_area`,
+  `area_risk`, `area_landslides`, `landslide_record`, `search_landslides`,
+  `search_events`, `monitoring_sites`, `webcams`, `code_list`, `hazard_at`,
+  `landslides_near`, `rank_areas`, `compare_areas`, `warehouse_schema`,
+  `warehouse_sql`, `data_freshness`, `data_reliability`, `check_answer`,
+  `download_dataset`, `dataset_catalogue`, `area_profile_prompt`,
+  `recent_events_prompt`, and `fold` (names without accents). Bad arguments
+  raise `ValueError`, IdroGEO's refusals `IdrogeoError`.
+- `ANSWER_RULES`: the server's instructions, for whoever builds an assistant
+  or a tool server on these functions; `INDICATOR_GUIDE`, what the indicator
+  keys mean; `DEFAULT_INDICATORS`. All exported from `ispra_idrogeo`.
+
+### Changed
+
+- The `app` container image runs `idrogeo` (the command line); the `cli`
+  service builds it. `starlette` is now in the `dev` group (it came with
+  `mcp`), for the tests of the page.
 
 ### Fixed
 

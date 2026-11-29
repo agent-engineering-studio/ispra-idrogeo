@@ -1,6 +1,6 @@
 [project]
 name = "ispra-idrogeo"
-version = "0.16.0"
+version = "0.17.0"
 description = "Downloads and API client for ISPRA IdroGEO: IFFI landslide inventory, hazard mosaics and events, with a persistent conditional-GET cache"
 readme = "README.md"
 keywords = ["ispra", "idrogeo", "iffi", "landslide", "frane", "hazard", "pai", "flood", "italy", "gis"]
@@ -27,7 +27,6 @@ dependencies = [
 
 [project.scripts]
 idrogeo = "ispra_idrogeo.cli:main"
-idrogeo-mcp = "ispra_idrogeo.mcp_server:main"
 
 [project.optional-dependencies]
 # GeoDataFrames and GeoParquet: ispra_idrogeo.geo.
@@ -43,10 +42,6 @@ warehouse = [
 ai = [
     "anthropic>=1.0",
 ]
-# The idrogeo-mcp server for AI agents: ispra_idrogeo.mcp_server.
-mcp = [
-    "mcp>=2.0",  # MCPServer; FastMCP before 2.0
-]
 
 [project.urls]
 Homepage = "https://github.com/agent-engineering-studio/ispra-idrogeo"
@@ -59,7 +54,7 @@ build-backend = "uv_build"
 
 [dependency-groups]
 dev = [
-    "ispra-idrogeo[geo,mcp,warehouse]",
+    "ispra-idrogeo[geo,warehouse]",
     "jsonschema>=4.23",
     "types-jsonschema>=4.23",
     "mypy>=1.13",
@@ -67,14 +62,11 @@ dev = [
     "pytest-asyncio>=0.24",
     "pytest-cov>=6.0",
     "ruff>=0.8",
-]
-# The agent eval (evals/): Claude on the idrogeo-mcp tools. make eval
-evals = [
-    "anthropic>=1.0",
+    "starlette>=0.40",  # the tests of the page (app/)
 ]
 # Run the example notebooks, and execute them as tests: make test-notebooks
 notebooks = [
-    "ispra-idrogeo[geo,mcp,warehouse]",
+    "ispra-idrogeo[geo,warehouse]",
     "ipykernel>=6.29",
     "jupyterlab>=4.2",
     "matplotlib>=3.9",
@@ -83,7 +75,7 @@ notebooks = [
 ]
 # The page for public bodies (app/): make app
 app = [
-    "ispra-idrogeo[mcp,warehouse]",
+    "ispra-idrogeo[warehouse]",
     "starlette>=0.40",
     "uvicorn>=0.30",
 ]
@@ -109,12 +101,12 @@ select = ["E", "F", "W", "I", "N", "UP", "B", "C4", "SIM", "ARG", "PTH", "RUF"]
 [tool.mypy]
 strict = true
 python_version = "3.12"
-files = ["src", "tests", "evals"]
+files = ["src", "tests"]
 warn_unused_ignores = true
 warn_redundant_casts = true
 
 [[tool.mypy.overrides]]
-# The agent eval's SDK lives in the optional `evals` group, absent in CI.
+# The SDK of `idrogeo report --summary` lives in the optional `ai` extra, absent in CI.
 module = ["anthropic", "anthropic.*"]
 ignore_missing_imports = true
 
@@ -125,7 +117,7 @@ ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["."]  # the evals/ package
+pythonpath = ["."]  # the app/ and benchmarks/ packages
 addopts = "--strict-markers -m 'not live'"
 markers = ["live: talks to the live IdroGEO service (pytest -m live; daily in CI)"]
 asyncio_mode = "auto"

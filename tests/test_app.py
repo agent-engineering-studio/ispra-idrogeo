@@ -212,7 +212,7 @@ def test_page_tabs() -> None:
     for name in ("Esposti", "Frane", "Dati", "Assistenti AI"):
         assert f">{name}" in page, name
     assert (
-        "idrogeo-mcp" in page and "check_answer" in page
+        "ispra_idrogeo.facts" in page and "check_answer" in page
     )  # the AI tab says how, and writes nothing
     # the exposure table is built from the keys the API sends: a new one must reach the page
     for key, _label in EXPOSURE:

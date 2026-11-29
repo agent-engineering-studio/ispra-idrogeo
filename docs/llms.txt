@@ -2,7 +2,7 @@
 
 > Typed, async Python client for ISPRA IdroGEO: Italy's landslide inventory (IFFI), PAI landslide and flood hazard mosaics, landslide events, monitoring sites, and the IdroGEO REST API. Persistent download folder with conditional GET (ETag / Last-Modified). Python 3.12+, one dependency (httpx). Data: IFFI landslides, events and hazard mosaics CC BY-SA 4.0 (credit "ISPRA – Regione <name>. Inventario dei Fenomeni Franosi in Italia - IFFI. idrogeo.isprambiente.it"); risk indicators CC BY 4.0.
 
-Install: `pip install ispra-idrogeo` (core), `[geo]` (GeoDataFrames, GeoParquet), `[mcp]` (the `idrogeo-mcp` server).
+Install: `pip install ispra-idrogeo` (core), `[geo]` (GeoDataFrames, GeoParquet), `[warehouse]` (a local DuckDB copy, read-only SQL).
 
 Essentials:
 - Everything is async: `async with IdroGEO() as idrogeo: ...`.
@@ -14,7 +14,7 @@ Essentials:
 - A point (latitude, longitude order!): `await idrogeo.hazard_at(lat, lon)` returns PAI landslide class (P4..P1, AA), flood scenarios (P3..P1), municipality ISTAT code, slope; `await idrogeo.landslides_near(lat, lon, radius_m=500)` lists IFFI landslides nearest first. One WMS request each, no download.
 - Landslides of an area: `idrogeo.iter_landslides_in(region=..., province=..., municipality=...)` (exact counts; checks each record's own area fields).
 - Changes: `idrogeo watch --once` (CLI, resumable) or `ispra_idrogeo.watch.changes(idrogeo, kind, mark)`.
-- MCP server: `idrogeo-mcp` (stdio) or `idrogeo-mcp --transport streamable-http` (endpoint /mcp, GET /health).
+- Answers for assistants: `ispra_idrogeo.facts`, one call per question (`find_area`, `area_risk`, `area_landslides`, `rank_areas`, `compare_areas`, `hazard_at`, `landslides_near`, `search_landslides`, `search_events`, `monitoring_sites`, `warehouse_sql`, `data_reliability`, `data_freshness`, `check_answer`…), ready to expose as tools; `ANSWER_RULES` is the instructions text, `INDICATOR_GUIDE` the glossary of indicator keys. The library has no tool server of its own.
 - Codes to words: `labels = await idrogeo.code_labels(["tipo_movim"], lang="en")`, then `decode(record, labels)` or `ispra_idrogeo.geo.add_labels(frame, labels)`.
 - Errors: `IdrogeoError` when IdroGEO answers but not with what was asked (unknown id, moved path); `ValueError` for unknown layer/area names before any request; `httpx.HTTPError` for the network after retries.
 - CLI: `idrogeo fetch|summary|municipalities|landslides|events|sites|webcams|landslide|labels|dictionaries|lookup|hazard|near|watch`; JSON Lines output.
@@ -25,13 +25,13 @@ Docs:
 - [Datasets](https://agentengineering.it/ispra-idrogeo/datasets/)
 - [Recipes](https://agentengineering.it/ispra-idrogeo/recipes/)
 - [Known traps](https://agentengineering.it/ispra-idrogeo/traps/)
-- [AI agents / MCP server](https://agentengineering.it/ispra-idrogeo/ai-agents/)
+- [AI agents](https://agentengineering.it/ispra-idrogeo/ai-agents/)
 - [API reference](https://agentengineering.it/ispra-idrogeo/reference/)
 - [Source](https://github.com/agent-engineering-studio/ispra-idrogeo)
 - A landslide search without `select` returns `LANDSLIDE_FIELDS` (with data_certa, data_incerta_min/max, accuratezza_posizione); IdroGEO's own default answered HTTP 400 from November 2026. Most IFFI records have no date; in eventi, 1,466 of 1,710 events since 2018 give only the day.
-- Containers: `make up` (MCP on :8767), `make notebooks`, `make cli ARGS="…"`; every name is prefixed by NAME (default ispra-idrogeo).
-- Grounding: every idrogeo-mcp answer has "source" (citation + licence) and "retrieved_at"; lists come as {"results", "count", "source", "retrieved_at"}. `ispra_idrogeo.grounding.check_text(text, facts)` (also `idrogeo check facts.json`, MCP `check_answer`) lists the numbers of a text that match no figure of the facts; `check_claims(text, facts)` lists real numbers said of the wrong indicator (residents vs people in hazard). `check_answer` returns both (`unmatched`, `misquoted`): call it before every answer with a number. Every MCP tool publishes an output schema.
+- Containers: `make app-up` (the Mappa dei dati on :3002), `make notebooks`, `make cli ARGS="…"`; every name is prefixed by NAME (default ispra-idrogeo).
+- Grounding: every `ispra_idrogeo.facts` answer has "source" (citation + licence) and "retrieved_at"; lists come as {"results", "count", "source", "retrieved_at"}. `ispra_idrogeo.grounding.check_text(text, facts)` (also `idrogeo check facts.json`, `facts.check_answer`) lists the numbers of a text that match no figure of the facts; `check_claims(text, facts)` lists real numbers said of the wrong indicator (residents vs people in hazard). `check_answer` returns both (`unmatched`, `misquoted`): call it before every answer with a number. The answer shapes are TypedDicts in `ispra_idrogeo.outputs`.
 - Reports and digests: `idrogeo report Sarno` (Italian page from a template, every number checked, not an alert; `--summary` adds a paid model summary, checked) and `idrogeo digest` (files, records and events changed since the last digest).
 - Dated landslides: `ispra_idrogeo.dated.dated_landslides(idrogeo, since=, max_interval_days=1, max_position_m=1000)` (CLI `idrogeo dated`). Only 28,076 of 721,457 IFFI records have a date (10,822 to the day); IFFI `accuratezza_posizione` is "esatta" for every record, so IFFI position_m is None; events have stated accuracy. Uncertain dates can be "1979" or "1983-07".
-- Reliability per place: `ispra_idrogeo.reliability.reliability(level, code)` (CLI `idrogeo reliability comuni 65135`, MCP `data_reliability`): share of IFFI landslides dated (to the day), dated landslides since 2018, records edited since 2021, notes, not_measured. Sixteen regions date fewer than 1% of their landslides to the day (seven fewer than 0.1%); 6,814 of 7,899 municipalities have none dated to the day since 2018. Say these limits when answering about counts or dates.
+- Reliability per place: `ispra_idrogeo.reliability.reliability(level, code)` (CLI `idrogeo reliability comuni 65135`, `facts.data_reliability`): share of IFFI landslides dated (to the day), dated landslides since 2018, records edited since 2021, notes, not_measured. Sixteen regions date fewer than 1% of their landslides to the day (seven fewer than 0.1%); 6,814 of 7,899 municipalities have none dated to the day since 2018. Say these limits when answering about counts or dates.
 - Name the mosaics you need (`mosaic("pai_frane")`, `mosaic("idraulica")`, `mosaic("pai_frane_2024")`): `MOSAICS` grows as ISPRA publishes new ones, and a loop over it can add a large download.

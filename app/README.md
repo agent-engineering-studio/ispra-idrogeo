@@ -67,8 +67,8 @@ schede (Esposti, Frane, Dati, Assistenti AI):
   chiamate che usa rispondano ancora come previsto;
 - lo **scarico** dei dati in CSV e GeoJSON, con la citazione;
 - **fonte, licenza e data** di ogni dato.
-- come **chiedere gli stessi dati a un assistente AI** con `idrogeo-mcp`. La
-  pagina non usa alcun modello.
+- come **chiedere gli stessi dati a un assistente AI** costruito sulle funzioni
+  di `ispra_idrogeo.facts`. La pagina non usa alcun modello.
 
 ## L'API
 
