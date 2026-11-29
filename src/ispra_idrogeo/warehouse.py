@@ -114,7 +114,7 @@ class Warehouse:
     def __init__(self, path: Path | None = None, *, read_only: bool = False) -> None:
         """Open (or create) the warehouse; ``path`` defaults to the download folder.
 
-        ``read_only`` lets several readers (an MCP server, notebooks) share
+        ``read_only`` lets several readers (a tool server, notebooks) share
         the file while no one is syncing it, and shuts every door out of the
         database: no file, URL or other database can be read through it, so
         :meth:`query` is safe to hand to an agent.

@@ -2,74 +2,45 @@
 
 IdroGEO's data answers questions people actually ask: *is my town in a
 flood zone? How many landslides are there in this valley? Is anyone watching
-the one above the road?* `idrogeo-mcp` lets an AI agent answer them from the
-source, with numbers it can cite, instead of from memory.
+the one above the road?* `ispra_idrogeo.facts` lets an AI agent answer them
+from the source, with numbers it can cite, instead of from memory.
 
 ## Where AI helps, and your Anthropic key
 
 --8<-- "README.md:ai"
 
-## The MCP server
+## Answers with their source
 
---8<-- "README.md:mcp"
+--8<-- "README.md:facts"
 
 ## How an agent uses it
 
-A typical question takes three or four tool calls. The agent turns a name into
-an ISTAT code, then reads the figures for that code:
+The library has no tool server: an assistant, or a tool server built on the
+library, exposes each function of `ispra_idrogeo.facts` as one tool and
+gives the model `ANSWER_RULES` as its instructions. A typical question takes
+three or four calls. The agent turns a name into an ISTAT code, then reads
+the figures for that code:
 
 ```mermaid
 sequenceDiagram
     autonumber
     participant U as You
     participant A as AI agent
-    participant M as idrogeo-mcp
+    participant F as ispra_idrogeo.facts
     participant I as IdroGEO API
 
     U->>A: "How many people live in high landslide hazard in Sarno?"
-    A->>M: find_area("Sarno")
-    M->>I: list of municipalities (once, then kept)
-    M-->>A: [{"code": …, "name": "Sarno", "level": "comuni"}]
-    A->>M: area_risk("comuni", code)
-    M->>I: PIR indicators of that municipality
-    M-->>A: residents per hazard class P1–P4, AA
-    A->>M: monitoring_sites(municipality=code)
-    M-->>A: sites, instruments, landslides watched
+    A->>F: find_area(idrogeo, "Sarno")
+    F->>I: list of municipalities (once, then kept)
+    F-->>A: [{"code": …, "name": "Sarno", "level": "comuni"}]
+    A->>F: area_risk(idrogeo, "comuni", code)
+    F->>I: PIR indicators of that municipality
+    F-->>A: residents per hazard class P1–P4, AA
+    A->>F: monitoring_sites(idrogeo, municipality=code)
+    F-->>A: sites, instruments, landslides watched
+    A->>F: check_answer(draft, results, question)
     A-->>U: answer, figures, "Source: ISPRA — IdroGEO"
 ```
-
-## Other clients
-
-The server speaks MCP over stdio, so any MCP client can start it.
-
-=== "Claude Code"
-
-    ```bash
-    claude mcp add idrogeo -- idrogeo-mcp
-    ```
-
-=== "Claude Desktop"
-
-    ```json
-    {
-      "mcpServers": {
-        "idrogeo": { "command": "idrogeo-mcp" }
-      }
-    }
-    ```
-
-=== "Without installing (uvx)"
-
-    ```json
-    {
-      "mcpServers": {
-        "idrogeo": {
-          "command": "uvx",
-          "args": ["--from", "ispra-idrogeo[mcp]", "idrogeo-mcp"]
-        }
-      }
-    }
-    ```
 
 ## Questions to try
 

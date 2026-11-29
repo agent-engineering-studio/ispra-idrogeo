@@ -2,12 +2,15 @@
 
 Pure URL builders (:mod:`~ispra_idrogeo.sources`), API requests and parsers
 (:mod:`~ispra_idrogeo.api`), a persistent download folder with conditional
-GETs (:mod:`~ispra_idrogeo.cache`), an async client over them, and
-:func:`~ispra_idrogeo.offline.init` to download everything needed offline.
+GETs (:mod:`~ispra_idrogeo.cache`), an async client over them,
+:func:`~ispra_idrogeo.offline.init` to download everything needed offline,
+and :mod:`~ispra_idrogeo.facts`: answers with their source, one call per
+question, and :data:`ANSWER_RULES` for whoever words answers from them.
 """
 
 from importlib.metadata import version
 
+from ispra_idrogeo import facts
 from ispra_idrogeo.api import (
     API_URL,
     CODE_FIELDS,
@@ -38,6 +41,35 @@ from ispra_idrogeo.cache import (
 from ispra_idrogeo.client import LANDSLIDE_FIELDS, Download, FileState, IdroGEO
 from ispra_idrogeo.codes import CODE_DICTIONARIES, Language, decode, parse_labels
 from ispra_idrogeo.errors import IdrogeoError
+from ispra_idrogeo.facts import (
+    ANSWER_RULES,
+    DEFAULT_INDICATORS,
+    INDICATOR_GUIDE,
+    AreaLevel,
+    area_landslides,
+    area_profile_prompt,
+    area_risk,
+    check_answer,
+    code_list,
+    compare_areas,
+    data_freshness,
+    data_reliability,
+    dataset_catalogue,
+    download_dataset,
+    find_area,
+    fold,
+    hazard_at,
+    landslide_record,
+    landslides_near,
+    monitoring_sites,
+    rank_areas,
+    recent_events_prompt,
+    search_events,
+    search_landslides,
+    warehouse_schema,
+    warehouse_sql,
+    webcams,
+)
 from ispra_idrogeo.filters import event_filter, landslide_filter, site_filter
 from ispra_idrogeo.offline import InitResult, init, init_with
 from ispra_idrogeo.sources import (
@@ -68,13 +100,16 @@ from ispra_idrogeo.wms import WMS_URL, PointHazard, distance_m
 __version__ = version("ispra-idrogeo")
 
 __all__ = [
+    "ANSWER_RULES",
     "API_URL",
     "BASE_URL",
     "CODE_DICTIONARIES",
     "CODE_FIELDS",
+    "DEFAULT_INDICATORS",
     "ENV_DATA_DIR",
     "ENV_DATA_ROOT",
     "EVENT_LAYERS",
+    "INDICATOR_GUIDE",
     "ITALY",
     "LANDSLIDE_FIELDS",
     "LANDSLIDE_LAYERS",
@@ -84,6 +119,7 @@ __all__ = [
     "REGIONS",
     "REGION_NAMES",
     "WMS_URL",
+    "AreaLevel",
     "Dataset",
     "Download",
     "EventLayer",
@@ -102,32 +138,56 @@ __all__ = [
     "Summary",
     "Validators",
     "__version__",
+    "area_landslides",
+    "area_profile_prompt",
+    "area_risk",
+    "check_answer",
+    "code_list",
+    "compare_areas",
+    "data_freshness",
+    "data_reliability",
+    "dataset_catalogue",
     "decode",
     "default_directory",
     "distance_m",
+    "download_dataset",
     "event_filter",
     "extract",
+    "facts",
+    "find_area",
+    "fold",
+    "hazard_at",
     "iffi_areas",
     "init",
     "init_with",
     "landslide_filter",
+    "landslide_record",
+    "landslides_near",
     "level_codes",
     "lookup_params",
+    "monitoring_sites",
     "mosaic",
     "opendata",
     "parse",
     "parse_labels",
     "parse_list",
+    "rank_areas",
     "read_json",
     "read_validators",
+    "recent_events_prompt",
     "region_area",
     "region_code",
     "region_name",
+    "search_events",
+    "search_landslides",
     "search_params",
     "sensor_data",
     "since_filter",
     "site_filter",
     "summary_path",
+    "warehouse_schema",
+    "warehouse_sql",
+    "webcams",
     "within",
     "write_json",
     "write_validators",

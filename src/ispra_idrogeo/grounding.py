@@ -3,7 +3,7 @@
 The rule for every AI use of this library is *numbers come from the data,
 words from the model*. Two pieces make it checkable:
 
-- :data:`SOURCES` and :func:`grounded`: every answer of ``idrogeo-mcp``
+- :data:`SOURCES` and :func:`grounded`: every answer of :mod:`ispra_idrogeo.facts`
   carries the source, the licence and the time it was read, so the credit
   ISPRA asks for reaches the final answer.
 - :func:`check_text`: the numbers of a text (a model's answer, a report)

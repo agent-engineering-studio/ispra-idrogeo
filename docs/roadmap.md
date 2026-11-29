@@ -15,7 +15,7 @@ and [#23](https://github.com/agent-engineering-studio/ispra-idrogeo/issues/23)
 | **Places** | `hazard_at`, `landslides_near`, `iter_landslides_in`; risk figures of all 7,899 towns | PAI polygons clipped to a box, not to the town's outline, on the map |
 | **Trust** | `dated_landslides` with their precision, `reliability` per town, `freshness` of every file | No reference to measure how complete IFFI is |
 | **People** | The *Mappa dei dati* for public bodies, in Docker, with `publiccode.yml` | Italian only; no WCAG audit |
-| **AI agents** | `idrogeo-mcp`: 19 typed tools with source, licence and time in every answer; `check_answer` with `check_claims` (who said what); a faithfulness benchmark in CI; `idrogeo report` and `idrogeo digest`; `SKILL.md`, `llms-full.txt`; an eval (pilot 5/5) | Whether agents now call `check_answer` is not yet measured (pilot: 0/5) |
+| **AI agents** | `ispra_idrogeo.facts`: one typed call per question, with source, licence and time in every answer, and `ANSWER_RULES`; `check_answer` with `check_claims` (who said what); a faithfulness benchmark in CI; `idrogeo report` and `idrogeo digest`; `SKILL.md`, `llms-full.txt` | The tool server, and the agent eval, now live outside the library (0.17.0) |
 | **Quality** | 100% coverage, `mypy --strict`, known cases replayed in CI, live contract tests every day | – |
 
 ## Status
@@ -25,13 +25,13 @@ and [#23](https://github.com/agent-engineering-studio/ispra-idrogeo/issues/23)
 | 1 | Point queries: `hazard_at`, `landslides_near` (WMS) | Core | ✅ 0.6.0 |
 | 2 | Landslides of an area: `iter_landslides_in` | Core | ✅ 0.6.0 |
 | 3 | `idrogeo watch`, progress bar, example notebooks | DX | ✅ 0.6.0 |
-| 4 | MCP over streamable HTTP, `/health`, env configuration | AI | ✅ 0.6.0 |
+| 4 | A tool server over HTTP, `/health`, env configuration (moved out of the library in 0.17.0) | AI | ✅ 0.6.0 |
 | 5 | `llms.txt` for coding assistants | AI | ✅ 0.7.0 |
-| 6 | MCP `rank_areas`, `compare_areas`, resources, prompts | AI | ✅ 0.7.0 |
+| 6 | `rank_areas`, `compare_areas`, the indicator guide, ready prompts | AI | ✅ 0.7.0 |
 | 7 | Local DuckDB warehouse with read-only SQL for agents | Core · AI | ✅ 0.7.0 |
 | 8 | Live contract tests, every day since 0.10.0, opening an issue on drift | Quality | ✅ 0.7.0 |
-| 9 | Agent evaluation suite (`make eval`, needs an Anthropic key) | AI | ✅ 0.8.0, pilot 5/5 correct |
-| 10 | Source, licence and time in every MCP answer; `check_text` / `check_answer` | AI | ✅ 0.8.0 |
+| 9 | Agent evaluation suite (moved out with the tool server in 0.17.0) | AI | ✅ 0.8.0, pilot 5/5 correct |
+| 10 | Source, licence and time in every answer; `check_text` / `check_answer` | AI | ✅ 0.8.0 |
 | 11 | PAI landslide mosaic 2024 (`pai_frane_2024`), File Geodatabases in the warehouse | Data | ✅ 0.9.0 |
 | 12 | Dated landslides with their precision (`dated_landslides`) | Data | ✅ 0.9.0 |
 | 13 | How far to trust IFFI, town by town (`reliability`) | Data | ✅ 0.9.0 |
@@ -77,9 +77,9 @@ flowchart LR
 - **A faithfulness benchmark**, free and offline in CI: 18 answers labeled
   by hand. Swaps caught: 0/6 by `check_text`, 5/6 with `check_claims`; no
   false alarm on the 8 good answers.
-- **`check_answer` before every number**: stronger instructions, and the
-  eval reports "checks its answer: x/y".
-- **Typed outputs**: every MCP tool publishes an output schema.
+- **`check_answer` before every number**: stronger instructions (now
+  `ANSWER_RULES`).
+- **Typed outputs**: every answer has its TypedDict in `ispra_idrogeo.outputs`.
 - **`idrogeo report <comune>`**: a page in Italian from a template, every
   number checked; `--summary` adds a model's summary, checked before it is
   written.
@@ -137,7 +137,7 @@ written back as if they were ISPRA records.
 
 ## Not AI, still important
 
-- 🧩 **GeoServer bootstrap** for [mcp-geo-server](https://github.com/agent-engineering-studio/mcp-geo-server).
+- 🧩 **GeoServer bootstrap**, for a map server of your own.
 - 🗺️ **A static explorer on this site**: a nightly workflow writes the 7,899
   municipalities' indicators to JSON, and a page shows them on a map with
   search. No server, no API key.

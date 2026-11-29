@@ -1,6 +1,6 @@
 ---
 name: ispra-idrogeo
-description: Use the ispra-idrogeo Python library (or its idrogeo CLI and idrogeo-mcp server) for Italian landslide and flood data from ISPRA IdroGEO - the IFFI landslide inventory, PAI landslide and flood hazard mosaics, dated landslide events, hazard and exposure indicators of regions, provinces and municipalities. Trigger on IdroGEO, ISPRA, IFFI, frane, franosità, PAI, pericolosità frana/idraulica, mosaicatura, rischio idrogeologico, comuni a rischio, landslides in Italy.
+description: Use the ispra-idrogeo Python library (or its idrogeo CLI, or the answers of ispra_idrogeo.facts) for Italian landslide and flood data from ISPRA IdroGEO - the IFFI landslide inventory, PAI landslide and flood hazard mosaics, dated landslide events, hazard and exposure indicators of regions, provinces and municipalities. Trigger on IdroGEO, ISPRA, IFFI, frane, franosità, PAI, pericolosità frana/idraulica, mosaicatura, rischio idrogeologico, comuni a rischio, landslides in Italy.
 ---
 
 # ispra-idrogeo
@@ -14,7 +14,6 @@ answer 404 or 401, and the library already handles the traps below.
 pip install ispra-idrogeo                 # downloads, API, the idrogeo command
 pip install "ispra-idrogeo[geo]"          # GeoDataFrames (geopandas)
 pip install "ispra-idrogeo[warehouse]"    # a local DuckDB copy, SQL, offline
-pip install "ispra-idrogeo[mcp]"          # idrogeo-mcp, the MCP server
 ```
 
 Everything is async: `async with IdroGEO() as idrogeo: ...`. No account, no key.
@@ -53,9 +52,14 @@ place; `freshness()` when ISPRA last changed each file.
 
 - Every number from a tool or the library: no estimating, adding up or
   extrapolating. `null` means not available, never zero.
-- Cite the `source` each MCP answer carries. Before every answer with a
-  number, call `check_answer` (or `ispra_idrogeo.grounding.check_text` and
-  `check_claims`) and fix every `unmatched` and `misquoted` number.
+- `ispra_idrogeo.facts` answers one question per call (`find_area`,
+  `area_risk`, `rank_areas`, `compare_areas`, `hazard_at`, `landslides_near`,
+  `search_events`, `data_reliability`…), each answer with its `source` and
+  `retrieved_at`: cite the source. `facts.ANSWER_RULES` holds the rules for
+  wording answers, `facts.INDICATOR_GUIDE` what the indicator keys mean.
+- Before every answer with a number, call `facts.check_answer(text, facts,
+  question)` (or `ispra_idrogeo.grounding.check_text` and `check_claims`)
+  and fix every `unmatched` and `misquoted` number.
 - A hazard map is not an alert and not a safety assessment of a building:
   point to the Civil Protection bulletins for warnings.
 

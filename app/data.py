@@ -253,7 +253,7 @@ class Data:
         return found
 
     async def find(self, text: str, limit: int = 10) -> list[dict[str, Any]]:
-        from ispra_idrogeo.mcp_server import _fold
+        from ispra_idrogeo.facts import fold as _fold
 
         wanted = _fold(text)
         found = [m for m in await self.municipalities() if wanted in _fold(m["name"])]
