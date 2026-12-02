@@ -6,6 +6,19 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- `ispra_idrogeo.calibration`: `calibration_set` gives the dated landslides
+  to fit a rainfall threshold or run a backtest on, with their trigger, in
+  three groups: `landslides` (the triggers asked for, rain by default),
+  `unknown` (no trigger stated, every event: kept apart, never dropped) and
+  `excluded` (another stated trigger). Dated to the day or the hour by
+  default, twins counted once, each with the precision of its date and
+  point, source and region; `by_region` counts the groups per region and
+  `too_few` lists the regions under `min_per_region`; `criteria` is the
+  selection as asked. `build_calibration_set` does the same on data already
+  read. ([#50](https://github.com/agent-engineering-studio/ispra-idrogeo/issues/50))
+
 ### Changed
 
 - The Mappa dei dati has a simpler page. One blue bar with the search and
