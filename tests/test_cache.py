@@ -31,6 +31,7 @@ def _zip(path: Path, members: dict[str, bytes]) -> Path:
 
 
 def test_default_directory(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    monkeypatch.delenv("ISPRA_IDROGEO_DATA_DIR", raising=False)
     monkeypatch.setenv("IDROGEO_DATA_DIR", str(tmp_path / "dati"))
     assert default_directory() == tmp_path / "dati"
     monkeypatch.setenv("DATA_ROOT", str(tmp_path / "root"))
@@ -42,6 +43,17 @@ def test_default_directory(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> N
     assert default_directory() == tmp_path / "ispra-idrogeo"
     monkeypatch.delenv("XDG_CACHE_HOME")
     assert default_directory() == Path("~/.cache/ispra-idrogeo").expanduser()
+
+
+def test_the_folder_variable_of_every_limen_library(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    monkeypatch.setenv("ISPRA_IDROGEO_DATA_DIR", str(tmp_path / "new"))
+    monkeypatch.setenv("IDROGEO_DATA_DIR", str(tmp_path / "old"))
+    monkeypatch.setenv("DATA_ROOT", str(tmp_path / "root"))
+    assert default_directory() == tmp_path / "new"  # the new name wins over the old one
+    monkeypatch.setenv("ISPRA_IDROGEO_DATA_DIR", "  ")  # blank is not set
+    assert default_directory() == tmp_path / "old"
 
 
 def test_validators_round_trip(tmp_path: Path) -> None:

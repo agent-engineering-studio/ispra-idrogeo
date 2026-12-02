@@ -540,3 +540,31 @@ async def test_own_client_is_closed() -> None:
     idrogeo = IdroGEO()
     await idrogeo.aclose()
     assert idrogeo._client.is_closed
+
+
+async def test_waits_follow_the_shared_retry_policy(tmp_path: Path) -> None:
+    waits: list[float] = []
+
+    async def record(seconds: float) -> None:
+        waits.append(seconds)
+
+    answers = iter(
+        [
+            httpx.Response(503, headers={"Retry-After": "7"}),  # honoured
+            httpx.Response(429, headers={"Retry-After": "600"}),  # capped at 30 s
+            httpx.Response(502),  # the doubling: 2 * 2**2
+            httpx.Response(200, json={"ok": True}),
+        ]
+    )
+    client = httpx.AsyncClient(transport=httpx.MockTransport(lambda _r: next(answers)))
+    async with IdroGEO(client, api_url="https://x/api", sleep=record) as idrogeo:
+        assert await idrogeo.summary("pir", "italia") == {"ok": True}
+    assert waits == [7.0, 30.0, 8.0]
+
+    waits.clear()
+    server = _Server(_zip({"a.shp": b"1"}))
+    server.failures = [503]
+    client = httpx.AsyncClient(transport=httpx.MockTransport(server))
+    async with IdroGEO(client, sleep=record) as idrogeo:
+        assert (await idrogeo.download(mosaic("idraulica"), tmp_path)).changed
+    assert waits == [2.0]

@@ -214,3 +214,12 @@ def test_what_is_not_measured_in_italian() -> None:
         in (NOT_MEASURED_IT[2])
     )
     assert report.NOT_MEASURED_IT is NOT_MEASURED_IT  # one list, also where it used to be
+
+
+def test_on_the_scale_every_limen_library_shares() -> None:
+    area = reliability_map().at("regioni", 7)
+    shared = area.common()
+    # nothing here is a 0-1 measure of trust: not measured, never a neutral score
+    assert (shared.measured, shared.score, shared.level.value) == (False, None, "none")
+    assert shared.reasons == (*area.notes, *area.not_measured)
+    assert json.loads(json.dumps(shared.as_dict()))["reasons"][-1] == area.not_measured[-1]

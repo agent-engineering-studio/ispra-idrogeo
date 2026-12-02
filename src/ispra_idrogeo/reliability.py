@@ -49,6 +49,8 @@ from functools import cache
 from importlib import resources
 from typing import Any, Literal
 
+import limen_common
+
 from ispra_idrogeo.grounding import SOURCES
 
 Level = Literal["regioni", "province", "comuni"]
@@ -220,6 +222,17 @@ class Reliability:
             f"landslide hazard P3+P4, against {italy:g} in Italy. A low density here may mean "
             "that little was surveyed, not that few landslides happen."
         )
+
+    def common(self) -> limen_common.Reliability:
+        """This area on the scale every Limen library shares (:class:`limen_common.Reliability`).
+
+        Always *not measured*: this is a report on the inventory of an area,
+        and nothing here measures how far to trust it on a 0-1 scale. A score
+        made from the counts would be a guess, and the shared convention says
+        ``None``, not a neutral number. The reasons are :attr:`notes`, then
+        :attr:`not_measured`, so the words travel with it.
+        """
+        return limen_common.Reliability.not_measured(*self.notes, *self.not_measured)
 
     def as_dict(self) -> dict[str, Any]:
         """JSON-ready, with ``dated_since_2018`` and ``thin``."""

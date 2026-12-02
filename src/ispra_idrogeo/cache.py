@@ -18,9 +18,14 @@ from datetime import timedelta
 from pathlib import Path, PurePosixPath
 from typing import Any
 
+from limen_common.paths import data_dir, env_name
+
 from ispra_idrogeo.errors import IdrogeoError
 
-#: The folder of this package only: an override kept for compatibility.
+#: The folder of this package only, the name every Limen library uses
+#: (``limen_common.paths.env_name("ispra-idrogeo")``).
+ENV_OWN_DIR = env_name("ispra-idrogeo")
+#: The old name of :data:`ENV_OWN_DIR`, still read; it goes in a future minor release.
 ENV_DATA_DIR = "IDROGEO_DATA_DIR"
 #: The data root shared with Limen and the other libraries.
 ENV_DATA_ROOT = "DATA_ROOT"
@@ -33,16 +38,21 @@ _CHUNK = 1 << 20
 def default_directory() -> Path:
     """Where downloads go when no directory is given.
 
-    ``IDROGEO_DATA_DIR`` if set (kept for compatibility), else
-    ``$DATA_ROOT/ispra-idrogeo``, the root shared with Limen and the other
-    libraries, else ``ispra-idrogeo`` in the user cache (``$XDG_CACHE_HOME``,
-    or ``~/.cache``). Use a folder that survives restarts: the national files
-    weigh hundreds of MB.
+    The rule of the Limen libraries (:func:`limen_common.paths.data_dir`):
+    ``ISPRA_IDROGEO_DATA_DIR`` if set, else ``$DATA_ROOT/ispra-idrogeo``, the
+    root shared with Limen and the other libraries. Two differences, kept for
+    compatibility: ``IDROGEO_DATA_DIR``, the old name, is still read after
+    ``ISPRA_IDROGEO_DATA_DIR``; and with neither variable nor ``DATA_ROOT``
+    the folder is ``ispra-idrogeo`` in the user cache (``$XDG_CACHE_HOME``, or
+    ``~/.cache``), not ``./data``: the national files weigh hundreds of MB.
     """
+    env = {k: v.strip() for k in (ENV_OWN_DIR, ENV_DATA_ROOT) if (v := os.environ.get(k, ""))}
+    if env.get(ENV_OWN_DIR):
+        return data_dir(FOLDER, environ=env).expanduser()
     if configured := os.environ.get(ENV_DATA_DIR, "").strip():
         return Path(configured).expanduser()
-    if root := os.environ.get(ENV_DATA_ROOT, "").strip():
-        return Path(root).expanduser() / FOLDER
+    if env.get(ENV_DATA_ROOT):
+        return data_dir(FOLDER, environ=env).expanduser()
     cache = os.environ.get("XDG_CACHE_HOME", "").strip() or "~/.cache"
     return Path(cache).expanduser() / FOLDER
 

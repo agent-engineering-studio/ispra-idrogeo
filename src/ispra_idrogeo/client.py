@@ -9,8 +9,11 @@ polygons are ~570 MB). Each is revalidated with a conditional GET: an
 unchanged file costs one 304.
 
 Network errors and 429/5xx are retried ``retries`` times with exponential
-backoff, then propagate as ``httpx`` exceptions (``HTTPStatusError`` for a
-status). Pass ``retries=0`` to put your own retry policy around the calls.
+backoff, by the retry policy shared with the other Limen libraries
+(:class:`limen_common.http.RetryPolicy`: a ``Retry-After`` header is
+honoured, no wait is longer than 30 s), then propagate as ``httpx``
+exceptions (``HTTPStatusError`` for a status). Pass ``retries=0`` to put your
+own retry policy around the calls.
 """
 
 from __future__ import annotations
@@ -24,6 +27,7 @@ from types import TracebackType
 from typing import Any
 
 import httpx
+from limen_common.http import RetryPolicy, send
 
 from ispra_idrogeo import api
 from ispra_idrogeo.cache import (
@@ -121,8 +125,7 @@ class IdroGEO:
         )
         self._api = api_url.rstrip("/")
         self._wms = wms_url
-        self._retries = retries
-        self._backoff_s = backoff_s
+        self._policy = RetryPolicy(retries=retries, backoff_s=backoff_s, statuses=_RETRY_STATUS)
         self._sleep = sleep
 
     async def __aenter__(self) -> IdroGEO:
@@ -161,7 +164,9 @@ class IdroGEO:
         known = read_validators(path, dataset.url)
         headers = known.headers() if known is not None else {}
         partial = path.with_name(f"{path.name}.part")
-        for attempt in range(self._retries + 1):
+        policy = self._policy
+        for attempt in range(policy.retries + 1):
+            wait = policy.wait(attempt)
             try:
                 async with self._client.stream("GET", dataset.url, headers=headers) as response:
                     status = response.status_code
@@ -189,15 +194,16 @@ class IdroGEO:
                         return Download(path, changed=True)
                     if status == 404:
                         raise IdrogeoError(f"{dataset.url} does not exist (HTTP 404)")
-                    if status not in _RETRY_STATUS or attempt == self._retries:
+                    if not policy.should_retry(response) or attempt == policy.retries:
                         await response.aread()
                         response.raise_for_status()
                         raise IdrogeoError(f"{dataset.url}: unexpected HTTP {status}")
+                    wait = policy.wait(attempt, response)
             except httpx.TransportError:
                 partial.unlink(missing_ok=True)
-                if attempt == self._retries:
+                if attempt == policy.retries:
                     raise
-            await self._sleep(self._backoff_s * 2**attempt)
+            await self._sleep(wait)
         raise AssertionError("unreachable")  # pragma: no cover
 
     async def head(self, dataset: Dataset) -> FileState:
@@ -599,16 +605,9 @@ class IdroGEO:
         return api.parse(response.status_code, response.content)
 
     async def _send(self, method: str, url: str, **kwargs: Any) -> httpx.Response:
-        for attempt in range(self._retries + 1):
-            try:
-                response = await self._client.request(method, url, **kwargs)
-            except httpx.TransportError:
-                if attempt == self._retries:
-                    raise
-            else:
-                if response.status_code not in _RETRY_STATUS:
-                    return response
-                if attempt == self._retries:
-                    response.raise_for_status()
-            await self._sleep(self._backoff_s * 2**attempt)
-        raise AssertionError("unreachable")  # pragma: no cover
+        response = await send(
+            self._client, method, url, policy=self._policy, sleep=self._sleep, **kwargs
+        )
+        if self._policy.should_retry(response):
+            response.raise_for_status()
+        return response
