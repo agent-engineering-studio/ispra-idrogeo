@@ -193,36 +193,44 @@ def test_page_shell() -> None:
         'id="panel-toggle"',
         'aria-controls="panel"',
         'id="summary"',
-        'id="tabs"',
-        'id="tabpanels"',
+        'id="sections"',
         'id="how"',
         'id="credits"',
+        'id="legend-box"',
+        'id="exposure-kind"',
+        'id="handle"',
     ):
         assert marker in page, marker
     assert 'id="legend"' not in page and "<footer" not in page
     # outside the panel: the warning stays when the panel closes
     assert page.index('id="not-alert"') < page.index('id="panel"')
-    assert "360px" in css and "992px" in css
+    assert "420px" in css and "992px" in css
 
 
-def test_page_tabs() -> None:
+def test_page_sections() -> None:
     page, script = _static("/", "/app.js")
-    assert page.count('role="tab"') == 4 and page.count('role="tabpanel"') == 4
-    assert 'role="tablist"' in page and 'id="contract-dot"' in page
-    for name in ("Esposti", "Frane", "Dati", "Assistenti AI"):
-        assert f">{name}" in page, name
+    # the four questions replace the tabs: plain <details>, no script needed to open them
+    assert page.count('<details class="question"') == 4 and 'role="tab"' not in page
+    for question in (
+        "Quali frane sono censite?",
+        "Quanto fidarsi di questi dati?",
+        "Scarica dati e fonti",
+        "Chiederlo a un assistente AI",
+    ):
+        assert question in page, question
+    assert 'id="contract-dot"' in page
     assert (
         "ispra_idrogeo.facts" in page and "check_answer" in page
-    )  # the AI tab says how, and writes nothing
-    # the exposure table is built from the keys the API sends: a new one must reach the page
+    )  # the AI section says how, and writes nothing
+    # the key figures are built from the keys the API sends: a new one must reach the page
     for key, _label in EXPOSURE:
         assert key in script, key
 
 
-def test_legend_lives_in_the_layer_control() -> None:
+def test_legend_is_always_on_the_map() -> None:
     (script,) = _static("/app.js")
-    assert "function layerLabel(" in script and "function legend(" not in script
-    assert "collapsed: false" not in script
+    assert "function layerLabel(" in script and "function drawLegend(" in script
+    assert "L.control.layers" not in script  # not hidden in a collapsed control
     for text in (
         "frana IFFI",
         "frana datata (ora/giorno)",

@@ -428,11 +428,16 @@ municipality and shows what the official data says and how far to trust it:
 - **on the map**: the landslide hazard areas of the 2024 PAI mosaic, flood
   hazard, the IFFI landslides, the dated landslides with how precise their
   date and place are, and the municipality's boundary;
-- **in the panel**: a predisposition class for landslides and floods (the
-  share of land in official hazard, in five fixed steps, **no rain, never an
-  alert**), people and assets exposed, landslides by type, how far to trust
-  the data there and what is not measured, the state of the contract with
-  IdroGEO, sources, licences and downloads.
+- **in the panel**, answer first: two cards with the predisposition class for
+  landslides and floods (the share of land in official hazard, in five fixed
+  steps, on a scale, with one plain sentence — **no rain, never an alert**),
+  then residents, buildings and cultural heritage exposed, with a
+  landslide/flood switch. The rest is four questions that open in place:
+  *which landslides are recorded?*, *how far to trust these data?*,
+  *download data and sources* (with the state of the contract with IdroGEO),
+  *ask an AI assistant*;
+- **a legend always on the map**, one checkbox per layer; on a phone the map
+  fills the screen and the panel slides up from the bottom.
 
 <p align="center">
   <img src="https://raw.githubusercontent.com/agent-engineering-studio/ispra-idrogeo/main/docs/images/mappa-sarno.jpg" alt="La Mappa dei dati aperta su Sarno: pericolo frana PAI 2024, pericolo alluvione, frane IFFI e frane datate; aperta la scheda di una frana del 5 maggio 1998, datata al giorno, con fonte e licenza; nel pannello la predisposizione a frana molto alta (43,4%) e ad alluvione media (6%)" width="100%">

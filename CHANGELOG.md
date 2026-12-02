@@ -4,6 +4,20 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+
+- The Mappa dei dati has a simpler page. One blue bar with the search and
+  the link to the bulletin, the "not an alert" note under it. The panel
+  answers first: two cards with the predisposition class, a five-step scale
+  and a plain sentence, then residents, buildings and cultural heritage
+  exposed with a landslide/flood switch. The four tabs become four questions
+  that open in place and are remembered. The legend is always on the map,
+  one checkbox per layer, and a bar shows the layers loading. On a phone the
+  map fills the screen and the panel slides up from the bottom. A search
+  with no match says so. The API is unchanged.
+
 ## [0.17.0] - 2026-11-29
 
 ### Removed
