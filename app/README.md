@@ -51,24 +51,35 @@ su `127.0.0.1`: per pubblicarla, mettetela dietro il proxy del vostro sito.
   la dichiara;
 - il **confine del Comune**.
 
-**Nel pannello**, con le due classi sempre in vista e il resto in quattro
-schede (Esposti, Frane, Dati, Assistenti AI):
+**Nel pannello**, prima la risposta e poi gli approfondimenti:
 
-- la **classe di predisposizione** a frana e ad alluvione: la quota di
-  territorio in pericolo P3+P4 (frana) e nello scenario P2 (alluvione), in
-  cinque classi fisse (nessuna 0%, bassa <5%, media 5–15%, alta 15–30%,
-  molto alta ≥30%). Non usa la pioggia: non dice se una frana sta per
-  arrivare;
-- le **persone e i beni esposti**: residenti, edifici e beni culturali;
-- le **frane IFFI** per tipo, gli eventi e le frane monitorate;
-- **quanto fidarsi dei dati** in quel Comune (quante frane hanno una data,
-  quanto è aggiornato l'inventario) e **cosa non è misurato**;
-- lo **stato del contratto con IdroGEO**: ogni ora la pagina controlla che le
-  chiamate che usa rispondano ancora come previsto;
-- lo **scarico** dei dati in CSV e GeoJSON, con la citazione;
-- **fonte, licenza e data** di ogni dato.
-- come **chiedere gli stessi dati a un assistente AI** costruito sulle funzioni
-  di `ispra_idrogeo.facts`. La pagina non usa alcun modello.
+- la **classe di predisposizione** a frana e ad alluvione, in due schede con
+  la percentuale, la scala delle cinque classi e una frase in chiaro: la
+  quota di territorio in pericolo P3+P4 (frana) e nello scenario P2
+  (alluvione), in cinque classi fisse (nessuna 0%, bassa <5%, media 5–15%,
+  alta 15–30%, molto alta ≥30%). «Come si calcola» mostra la regola. Non usa
+  la pioggia: non dice se una frana sta per arrivare;
+- **chi e cosa è esposto**: residenti (e la loro quota), edifici e beni
+  culturali, con un interruttore Frana / Alluvione;
+- quattro **domande** che si aprono sul posto (la pagina ricorda quali avete
+  aperto):
+  - *Quali frane sono censite?* — le frane IFFI, gli eventi, le monitorate e
+    le frane per tipo;
+  - *Quanto fidarsi di questi dati?* — quante frane hanno una data, quanto è
+    aggiornato l'inventario e **cosa non è misurato**;
+  - *Scarica dati e fonti* — CSV e GeoJSON con la citazione, **fonte, licenza
+    e data** di ogni dato e lo **stato del collegamento con IdroGEO** (ogni ora
+    la pagina controlla che le chiamate che usa rispondano ancora come
+    previsto; il pallino verde o rosso è già nel titolo);
+  - *Chiederlo a un assistente AI* — come chiedere gli stessi dati a un
+    assistente costruito sulle funzioni di `ispra_idrogeo.facts`. La pagina
+    non usa alcun modello.
+
+**Sulla mappa** la legenda è sempre in vista, con una casella per accendere o
+spegnere ogni strato, e una barra in alto mostra il caricamento. Su un
+telefono la mappa riempie lo schermo e il pannello sale dal basso: la maniglia
+lo allarga. Sul computer la freccia sul bordo della mappa chiude il pannello;
+l'avviso «non è un'allerta» resta sempre in vista.
 
 ## L'API
 

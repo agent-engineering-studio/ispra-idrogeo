@@ -11,19 +11,21 @@
 <body>
   <header class="app-header">
     <div class="app-bar">
+      <svg class="ico app-logo" width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20l6-12 4 7 3-4 5 9z"/></svg>
       <h1 id="ente" class="app-title">Mappa dei dati su frane e pericolo</h1>
       <form id="search" class="app-search" role="search">
-        <label for="q" class="visually-hidden">Comune</label>
-        <input id="q" list="found" autocomplete="off" placeholder="Scrivi il nome di un Comune">
+        <label for="q" class="visually-hidden">Cerca un Comune</label>
+        <input id="q" type="search" list="found" autocomplete="off" placeholder="Cerca un Comune (es. Sarno, Bari)">
         <datalist id="found"></datalist>
-        <button type="submit">Mostra</button>
+        <button type="submit">Cerca</button>
       </form>
+      <a id="bulletin" class="app-bulletin" href="#" rel="noopener">Bollettino di criticità <span aria-hidden="true">↗</span></a>
     </div>
     <div id="not-alert" class="app-alert" role="note">
       <span>
         <strong>Questa pagina non è un'allerta.</strong>
-        Per le allerte vale il <a id="bulletin" href="#" rel="noopener">bollettino di criticità del Dipartimento della Protezione Civile</a>
-        e quello della Regione.
+        <span class="note-long">Mostra le mappe ufficiali ISPRA IdroGEO, senza pioggia. Per le allerte vale il bollettino della Protezione Civile e della Regione.</span>
+        <a class="note-bulletin" href="#" rel="noopener">Vedi il bollettino</a>
       </span>
       <details id="why">
         <summary>Perché?</summary>
@@ -37,83 +39,115 @@
   </header>
 
   <main class="app-main">
-    <section class="app-map" aria-label="Mappa">
-      <div id="map" role="application" aria-label="Mappa del Comune"></div>
-      <button id="panel-toggle" type="button" aria-controls="panel" aria-expanded="true"
-              aria-label="Chiudi il pannello dei dati" title="Chiudi il pannello dei dati">»</button>
-      <div id="layer-state" aria-live="polite"></div>
-    </section>
-
     <aside id="panel" class="app-panel" aria-label="Dati del Comune">
+      <button id="handle" type="button" aria-expanded="false" aria-label="Espandi il pannello dei dati"><span></span></button>
+
       <div id="summary">
-        <h2 id="title" class="h5 mb-0">…</h2>
-        <p id="crumbs" class="small text-muted mb-2"></p>
-        <h3 class="h6 mb-1">Predisposizione <small class="text-muted">(non è un'allerta)</small></h3>
+        <div class="place">
+          <div>
+            <h2 id="title" class="place-name">…</h2>
+            <p id="crumbs" class="place-crumbs"></p>
+          </div>
+          <a id="csv" class="icon-button" href="#" download aria-label="Scarica i dati del Comune (CSV)" title="Scarica i dati del Comune (CSV)">
+            <svg class="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>
+          </a>
+        </div>
+
+        <div class="block-head">
+          <h3 class="eyebrow">Quanto territorio è in pericolo</h3>
+          <details id="how">
+            <summary>Come si calcola</summary>
+            <div class="how-body">
+              <div id="measures"></div>
+              <p class="mb-0" id="rule"></p>
+            </div>
+          </details>
+        </div>
         <div id="predisposition"></div>
-        <details id="how">
-          <summary>Come si calcola</summary>
-          <div id="measures" class="small text-muted"></div>
-          <p class="small text-muted mb-0" id="rule"></p>
+
+        <div class="block-head">
+          <h3 class="eyebrow">Chi e cosa è esposto</h3>
+          <div id="exposure-kind" class="segmented" role="group" aria-label="Pericolo">
+            <button type="button" data-kind="landslide" aria-pressed="true">Frana</button>
+            <button type="button" data-kind="flood" aria-pressed="false">Alluvione</button>
+          </div>
+        </div>
+        <div id="exposure"></div>
+      </div>
+
+      <div id="sections">
+        <details class="question" id="sec-landslides">
+          <summary><span>Quali frane sono censite?</span><small id="iffi-hint"></small></summary>
+          <div class="question-body">
+            <div id="iffi"></div>
+          </div>
+        </details>
+
+        <details class="question" id="sec-trust">
+          <summary><span>Quanto fidarsi di questi dati?</span></summary>
+          <div class="question-body">
+            <ul id="notes"></ul>
+            <div class="not-measured"><strong>Non misurato:</strong>
+              <ul id="not-measured" class="mb-0"></ul>
+            </div>
+          </div>
+        </details>
+
+        <details class="question" id="sec-data">
+          <summary><span>Scarica dati e fonti</span><small><span id="contract-dot"></span><span id="contract-label"></span></small></summary>
+          <div class="question-body">
+            <ul id="downloads" class="downloads"></ul>
+            <h4>Fonti e licenze</h4>
+            <ul id="citations"></ul>
+            <p class="muted" id="retrieved"></p>
+            <h4>Il collegamento con IdroGEO</h4>
+            <p class="muted">Ogni ora la pagina controlla che le chiamate che usa rispondano ancora come previsto.</p>
+            <ul id="contract" class="list-unstyled mb-1"></ul>
+            <p class="muted" id="contract-time"></p>
+            <p id="credits" class="muted mb-0">
+              Dati: ISPRA — IdroGEO (IFFI ed eventi CC BY-SA 4.0; mappa PAI frane 2024 e indicatori CC BY 4.0).
+              Nessun testo di questa pagina è scritto da un modello. Software:
+              <a href="https://github.com/agent-engineering-studio/ispra-idrogeo">ispra-idrogeo</a>, Apache-2.0.
+            </p>
+          </div>
+        </details>
+
+        <details class="question" id="sec-ai">
+          <summary><span>Chiederlo a un assistente AI</span></summary>
+          <div class="question-body">
+            <p>
+              Gli stessi dati si possono chiedere a un assistente AI: le funzioni di
+              <code>ispra_idrogeo.facts</code> glieli fanno leggere alla fonte, con fonte, licenza e data in ogni risposta.
+              Prova a chiedere:
+            </p>
+            <ul id="ai-questions" class="questions"></ul>
+            <p>
+              Ogni numero di una risposta si può controllare sui dati con <code>check_answer</code>:
+              chiedete all'assistente di farlo prima di rispondere.
+              <a href="https://agentengineering.it/ispra-idrogeo/ai-agents/" rel="noopener">Come collegare un assistente</a>
+            </p>
+            <p class="muted mb-0">Questa pagina non usa alcun modello: mostra solo i dati.</p>
+          </div>
         </details>
       </div>
-
-      <div id="tabs" role="tablist" aria-label="Sezioni dei dati">
-        <button type="button" role="tab" id="tab-exposed" aria-controls="pane-exposed" aria-selected="true">Esposti</button>
-        <button type="button" role="tab" id="tab-landslides" aria-controls="pane-landslides" aria-selected="false" tabindex="-1">Frane</button>
-        <button type="button" role="tab" id="tab-data" aria-controls="pane-data" aria-selected="false" tabindex="-1">Dati<span id="contract-dot"></span></button>
-        <button type="button" role="tab" id="tab-ai" aria-controls="pane-ai" aria-selected="false" tabindex="-1">Assistenti AI</button>
-      </div>
-
-      <div id="tabpanels">
-        <div role="tabpanel" id="pane-exposed" aria-labelledby="tab-exposed">
-          <h3 class="h6">Persone e beni esposti</h3>
-          <div id="exposure"></div>
-        </div>
-
-        <div role="tabpanel" id="pane-landslides" aria-labelledby="tab-landslides" hidden>
-          <h3 class="h6">Frane censite (IFFI)</h3>
-          <div id="iffi" class="small"></div>
-          <h3 class="h6">Quanto fidarsi di questi dati</h3>
-          <ul id="notes" class="small"></ul>
-          <p class="small mb-1"><strong>Non misurato:</strong></p>
-          <ul id="not-measured" class="small text-muted mb-0"></ul>
-        </div>
-
-        <div role="tabpanel" id="pane-data" aria-labelledby="tab-data" hidden>
-          <h3 class="h6">Scarica</h3>
-          <ul class="small" id="downloads"></ul>
-          <h3 class="h6">Fonti e licenze</h3>
-          <ul id="citations" class="small"></ul>
-          <p class="small text-muted" id="retrieved"></p>
-          <h3 class="h6">Stato del contratto con IdroGEO</h3>
-          <ul id="contract" class="small list-unstyled mb-1"></ul>
-          <p class="small text-muted" id="contract-time"></p>
-          <p id="credits" class="small text-muted mb-0">
-            Dati: ISPRA — IdroGEO (IFFI ed eventi CC BY-SA 4.0; mappa PAI frane 2024 e indicatori CC BY 4.0).
-            Nessun testo di questa pagina è scritto da un modello. Software:
-            <a href="https://github.com/agent-engineering-studio/ispra-idrogeo">ispra-idrogeo</a>, Apache-2.0.
-          </p>
-        </div>
-
-        <div role="tabpanel" id="pane-ai" aria-labelledby="tab-ai" hidden>
-          <h3 class="h6">Chiedere questi dati a un assistente AI</h3>
-          <p class="small">
-            Gli stessi dati di questa pagina si possono chiedere a un assistente AI: le funzioni di
-            <code>ispra_idrogeo.facts</code> glieli fanno leggere alla fonte, con fonte, licenza e data in ogni risposta.
-          </p>
-          <p class="small mb-1"><strong>Domande da provare:</strong></p>
-          <ul id="ai-questions" class="small"></ul>
-          <p class="small">
-            Ogni numero di una risposta si può controllare sui dati con <code>check_answer</code>:
-            chiedete all'assistente di farlo prima di rispondere.
-          </p>
-          <p class="small">
-            <a href="https://agentengineering.it/ispra-idrogeo/ai-agents/" rel="noopener">Come collegare un assistente</a>
-          </p>
-          <p class="small text-muted mb-0">Questa pagina non usa alcun modello: mostra solo i dati.</p>
-        </div>
-      </div>
     </aside>
+
+    <section class="app-map" aria-label="Mappa">
+      <div id="map" role="application" aria-label="Mappa del Comune"></div>
+      <div id="progress" aria-hidden="true"><span></span></div>
+      <div id="layer-state" role="status" aria-live="polite"></div>
+      <button id="panel-toggle" type="button" aria-controls="panel" aria-expanded="true"
+              aria-label="Chiudi il pannello dei dati" title="Chiudi il pannello dei dati">«</button>
+      <div id="legend-box" class="legend-box" aria-label="Strati della mappa" role="group">
+        <div class="legend-head">
+          <strong>Cosa vedi sulla mappa</strong>
+          <button id="legend-fold" type="button" aria-expanded="true" aria-controls="legend-list" aria-label="Riduci la legenda">
+            <svg class="ico" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>
+          </button>
+        </div>
+        <div id="legend-list"></div>
+      </div>
+    </section>
   </main>
 
   <script src="vendor/leaflet/leaflet.js"></script>

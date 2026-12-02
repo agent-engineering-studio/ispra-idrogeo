@@ -19,6 +19,26 @@ ufficiali di ISPRA IdroGEO e quanto ci si può fidare di quei dati.
 - Il pannello: classe di predisposizione a frana e alluvione, persone e beni
   esposti, frane per tipo, quanto fidarsi dei dati, fonti e licenze, stato del
   servizio IdroGEO, scarico dei dati.
+
+## Come si legge la pagina
+
+Pensata per chi non conosce i dati: prima la risposta, poi i dettagli.
+
+1. **Cercate un Comune** nella barra in alto (o aprite `?comune=<ISTAT>`).
+   Accanto c'è sempre il link al bollettino di criticità, e sotto la barra
+   l'avviso «Questa pagina non è un'allerta».
+2. **Quanto territorio è in pericolo**: due schede, Frana e Alluvione, con la
+   classe colorata, la percentuale, la scala delle cinque classi e una frase
+   in chiaro. «Come si calcola» spiega la regola.
+3. **Chi e cosa è esposto**: residenti, edifici e beni culturali nelle aree in
+   pericolo; l'interruttore passa da frana ad alluvione.
+4. **Quattro domande** per approfondire, che si aprono sul posto: quali frane
+   sono censite, quanto fidarsi dei dati, scarica dati e fonti (con lo stato
+   del collegamento con IdroGEO), chiederlo a un assistente AI.
+5. **La legenda è sempre sulla mappa**: una casella per ogni strato.
+
+Su un telefono la mappa occupa lo schermo e i dati salgono dal basso; la
+maniglia del pannello lo allarga.
 - Un'immagine Docker e un comando per avviarla: `make app-up`.
 
 ## Come configurarla
