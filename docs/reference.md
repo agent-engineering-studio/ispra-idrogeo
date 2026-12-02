@@ -30,6 +30,10 @@ code that must not import this package's classes.
 
 ::: ispra_idrogeo.triggers
 
+## A calibration set for thresholds and backtests
+
+::: ispra_idrogeo.calibration
+
 ## How far to trust the data
 
 ::: ispra_idrogeo.reliability

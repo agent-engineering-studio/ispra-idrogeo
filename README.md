@@ -65,6 +65,7 @@ flowchart LR
 | count landslides by region | [Landslides per region](#landslides-per-region-the-map-above) |
 | search landslides and events | [Walk through every landslide or event](#walk-through-every-landslide-or-event) |
 | use dated landslides (rainfall thresholds) | [Dated landslides](#dated-landslides-when-and-how-precisely) |
+| fit a threshold or run a backtest on dated landslides | [A calibration set](#a-calibration-set-the-landslides-to-fit-a-threshold-on) |
 | know how far to trust IFFI in a place | [How far to trust the data](#how-far-to-trust-the-data-place-by-place) |
 | know when ISPRA last changed a file | [Freshness](#when-did-ispra-last-change-each-file) |
 | keep a copy fresh every night | [Keep a national copy fresh](#keep-a-national-copy-fresh-every-night) · [Only what changed](#only-what-changed-since-last-time) · [Watch](#watch-for-changes) |
@@ -974,6 +975,45 @@ and drying) or a mix without rain for 404; 369 mark only the slope itself
   its dated landslides, Veneto on 25%, Friuli-Venezia Giulia on 4%.
 - **The events have no cause at all**: half of the landslides dated to the
   day since 2018 will never have a trigger from these data.
+
+### A calibration set: the landslides to fit a threshold on
+
+`calibration_set` does the join above once, for a threshold fit or a
+backtest: dated landslides with their trigger, in three groups, and a count
+per region.
+
+```python
+from ispra_idrogeo import IdroGEO
+from ispra_idrogeo.calibration import calibration_set
+
+async with IdroGEO() as idrogeo:
+    found = await calibration_set(idrogeo, min_per_region=30)
+
+fit_on = [x.as_dict() for x in found.landslides]  # rain, dated to the day or the hour
+print(found.criteria)  # the selection as asked: write it next to the fit
+print(found.too_few)  # regions with fewer than 30 landslides to fit on
+```
+
+- `landslides`: the stated trigger is one of `labels` (`("rain",)` by
+  default; `rain_only=True` keeps rain named alone).
+- `unknown`: no trigger stated, every event among them. **Kept apart, never
+  dropped**: leaving them out of a fit is a choice to declare.
+- `excluded`: a stated trigger not asked for.
+- `by_region`: the three counts per region, and `enough` when the region has
+  at least `min_per_region` landslides to fit on.
+
+Each item has the `DatedLandslide` (date and its precision, point and its
+stated accuracy, source, region) and `trigger`, `rain_only`,
+`trigger_codes`; `as_dict()` is a plain record with the keys of
+`CALIBRATION_KEYS`. Twins are counted once: the IFFI record stays when it
+states a trigger, the event otherwise. `movements={2, 4, 5, 7, 11}` keeps
+only those movement types. `build_calibration_set(found, triggers)` does the
+same on data already read.
+
+On 2 December 2026, with the defaults: 29,826 dated landslides, 120 twins
+dropped, **3,775 set off by rain**, 8,132 unknown, 542 excluded. Trentino-Alto
+Adige holds 2,751 of the 3,775; with `min_per_region=30`, twelve regions have
+too few (Liguria 9, Toscana 23, Sicilia 0).
 
 ### How far to trust the data, place by place
 
