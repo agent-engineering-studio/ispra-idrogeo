@@ -361,11 +361,13 @@ In a folder that should survive restarts, because the national files weigh
 hundreds of MB:
 
 1. the `directory` you pass to `fetch`, `download` or `init`;
-2. otherwise `IDROGEO_DATA_DIR`, if set (kept for compatibility);
-3. otherwise `$DATA_ROOT/ispra-idrogeo`, if `DATA_ROOT` is set: the data
+2. otherwise `ISPRA_IDROGEO_DATA_DIR`, if set: the name every Limen library
+   uses for its own folder (`<LIBRARY>_DATA_DIR`);
+3. otherwise `IDROGEO_DATA_DIR`, the old name, still read for now;
+4. otherwise `$DATA_ROOT/ispra-idrogeo`, if `DATA_ROOT` is set: the data
    root shared with [Limen](https://github.com/agent-engineering-studio/limen)
    and the other libraries, so a server keeps all their data under one folder;
-4. otherwise `~/.cache/ispra-idrogeo` (or `$XDG_CACHE_HOME/ispra-idrogeo`).
+5. otherwise `~/.cache/ispra-idrogeo` (or `$XDG_CACHE_HOME/ispra-idrogeo`).
 
 ```text
 ~/.cache/ispra-idrogeo/
@@ -1720,7 +1722,7 @@ give the known answer, and a recorded gap (Melito) to watch for.
 | `REGIONS` / `PROVINCES` / `region_area(cod_reg)` | Area file names by ISTAT code. |
 | `LANDSLIDE_LAYERS` / `EVENT_LAYERS` / `MOSAICS` | What there is. |
 | `LANDSLIDE_FIELDS` | The fields a landslide search returns when you give no `select`. |
-| `default_directory()` | Where downloads go when no directory is given: `IDROGEO_DATA_DIR`, `$DATA_ROOT/ispra-idrogeo`, `~/.cache/ispra-idrogeo`. |
+| `default_directory()` | Where downloads go when no directory is given: `ISPRA_IDROGEO_DATA_DIR`, `IDROGEO_DATA_DIR`, `$DATA_ROOT/ispra-idrogeo`, `~/.cache/ispra-idrogeo`. |
 | `init(directory=None, *, areas=None, mosaics=("pai_frane", "idraulica"), boundaries=True, land_cover=True, unpack=True, max_age=None, concurrency=4, client=None, retries=3)` | Download the national data needed offline; an `InitResult` (`downloaded`, `skipped`, `failed`, `downloaded_bytes`). `init_with(idrogeo, …)` with a client you have. |
 | `.hazard_at(lat, lon, lithology=False)` | `PointHazard`: landslide class, flood scenarios, municipality, slope. |
 | `.landslides_near(lat, lon, radius_m=500, limit=200)` | IFFI landslides around a point, with `distance_m`. |

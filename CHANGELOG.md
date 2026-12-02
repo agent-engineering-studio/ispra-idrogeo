@@ -18,9 +18,24 @@ All notable changes to this project are documented here. The format follows
   `too_few` lists the regions under `min_per_region`; `criteria` is the
   selection as asked. `build_calibration_set` does the same on data already
   read. ([#50](https://github.com/agent-engineering-studio/ispra-idrogeo/issues/50))
+- `Reliability.common()`: an area on the reliability scale the Limen
+  libraries share (`limen_common.Reliability`). Always *not measured*, with
+  the notes and what is not measured as reasons: the area report has no 0-1
+  score, and none is invented.
 
 ### Changed
 
+- The retry policy, the data folder and the reliability scale come from
+  [limen-common](https://github.com/agent-engineering-studio/limen-common),
+  shared by every Limen library; `limen-common[http]` is a new dependency.
+  ([#51](https://github.com/agent-engineering-studio/ispra-idrogeo/issues/51))
+  - **Retry**: the same statuses (429, 500, 502, 503, 504) and the same
+    doubling from `backoff_s`, but a `Retry-After` header in seconds is now
+    honoured, and no wait is longer than 30 s.
+  - **Data folder**: `ISPRA_IDROGEO_DATA_DIR`, the name every Limen library
+    uses, is read first. `IDROGEO_DATA_DIR` is still read after it and will
+    go in a future minor release. With neither variable nor `DATA_ROOT`, the
+    folder stays `~/.cache/ispra-idrogeo` (limen-common would say `./data`).
 - The Mappa dei dati has a simpler page. One blue bar with the search and
   the link to the bulletin, the "not an alert" note under it. The panel
   answers first: two cards with the predisposition class, a five-step scale
